@@ -55,6 +55,7 @@ import com.xiaoban.app.ui.components.MoodSelector
 @Composable
 fun MoodCalendarScreen(
     onBack: () -> Unit,
+    showBackButton: Boolean = true,
     modifier: Modifier = Modifier,
     viewModel: MoodViewModel = hiltViewModel()
 ) {
@@ -72,7 +73,12 @@ fun MoodCalendarScreen(
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { MoodTopBar(onBack = onBack) }
+        topBar = {
+            MoodTopBar(
+                onBack = onBack,
+                showBackButton = showBackButton
+            )
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -108,7 +114,10 @@ fun MoodCalendarScreen(
 }
 
 @Composable
-private fun MoodTopBar(onBack: () -> Unit) {
+private fun MoodTopBar(
+    onBack: () -> Unit,
+    showBackButton: Boolean
+) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
             Row(
@@ -118,11 +127,13 @@ private fun MoodTopBar(onBack: () -> Unit) {
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "返回"
-                    )
+                if (showBackButton) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "返回"
+                        )
+                    }
                 }
                 Text(
                     text = "心情日历",

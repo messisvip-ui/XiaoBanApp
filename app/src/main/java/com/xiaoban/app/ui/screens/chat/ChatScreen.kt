@@ -72,6 +72,7 @@ fun ChatScreen(
     conversationId: String,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    showBackButton: Boolean = true,
     modifier: Modifier = Modifier,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
@@ -129,7 +130,8 @@ fun ChatScreen(
                 petName = uiState.petName,
                 petSpecies = uiState.petSpecies,
                 onBack = onBack,
-                onOpenSettings = onOpenSettings
+                onOpenSettings = onOpenSettings,
+                showBackButton = showBackButton
             )
         },
         bottomBar = {
@@ -240,7 +242,8 @@ private fun ChatTopBar(
     petName: String,
     petSpecies: String,
     onBack: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    showBackButton: Boolean
 ) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
@@ -251,11 +254,13 @@ private fun ChatTopBar(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "返回"
-                    )
+                if (showBackButton) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "返回"
+                        )
+                    }
                 }
 
                 Box(

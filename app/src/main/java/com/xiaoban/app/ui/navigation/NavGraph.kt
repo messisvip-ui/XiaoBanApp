@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.xiaoban.app.ui.screens.chat.ChatScreen
+import com.xiaoban.app.ui.screens.main.MainScreen
 import com.xiaoban.app.ui.screens.mood.MoodCalendarScreen
 import com.xiaoban.app.ui.screens.pet.PetHomeScreen
 import com.xiaoban.app.ui.screens.settings.AISettingsScreen
@@ -83,7 +84,7 @@ fun XiaoBanNavGraph(
             }
             LaunchedEffect(Unit) {
                 delay(800)
-                navController.navigate(Route.PetHome.path) {
+                navController.navigate(Route.Main.path) {
                     popUpTo(Route.Splash.path) { inclusive = true }
                 }
             }
@@ -105,8 +106,11 @@ fun XiaoBanNavGraph(
             enterTransition = { fadeIn(animationSpec = tween(400)) },
             exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
-            // TODO: 替换为实际的 MainScreen 组件
-            // MainScreen(navController = navController)
+            MainScreen(
+                onOpenAiSettings = {
+                    navController.navigate(Route.AISettings.path)
+                }
+            )
         }
 
         // =====================================================================
@@ -173,7 +177,8 @@ fun XiaoBanNavGraph(
                 },
                 onOpenSettings = {
                     navController.navigate(Route.AISettings.path)
-                }
+                },
+                showBackButton = true
             )
         }
 
@@ -204,7 +209,8 @@ fun XiaoBanNavGraph(
                 },
                 onOpenSettings = {
                     navController.navigate(Route.AISettings.path)
-                }
+                },
+                showBackButton = true
             )
         }
 
@@ -241,7 +247,8 @@ fun XiaoBanNavGraph(
                     if (!navController.popBackStack()) {
                         navController.navigate(Route.PetHome.path)
                     }
-                }
+                },
+                showBackButton = true
             )
         }
 

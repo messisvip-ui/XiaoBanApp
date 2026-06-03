@@ -62,6 +62,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 fun PetHomeScreen(
     onOpenChat: () -> Unit = {},
     onOpenMood: () -> Unit = {},
+    modifier: Modifier = Modifier,
     viewModel: PetHomeViewModel = hiltViewModel()
 ) {
     val pet by viewModel.pet.collectAsState()
@@ -96,7 +97,7 @@ fun PetHomeScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
