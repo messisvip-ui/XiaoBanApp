@@ -1,6 +1,7 @@
 package com.xiaoban.app.remote.interceptor
 
 import android.util.Log
+import com.xiaoban.app.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.Response
 import okhttp3.RequestBody
@@ -27,11 +28,9 @@ import javax.inject.Inject
  * }
  * ```
  *
- * @property enabled 是否启用日志输出，生产环境应设为 false
+ * 是否启用日志输出由 BuildConfig.ENABLE_LOG 控制，生产环境会自动关闭。
  */
-class LoggingInterceptor @Inject constructor(
-    private val enabled: Boolean
-) : Interceptor {
+class LoggingInterceptor @Inject constructor() : Interceptor {
 
     companion object {
         private const val TAG = "XiaoBanApi"
@@ -51,7 +50,7 @@ class LoggingInterceptor @Inject constructor(
      */
     override fun intercept(chain: Interceptor.Chain): Response {
         // 未启用时直接放行，不记录任何日志
-        if (!enabled) {
+        if (!BuildConfig.ENABLE_LOG) {
             return chain.proceed(chain.request())
         }
 

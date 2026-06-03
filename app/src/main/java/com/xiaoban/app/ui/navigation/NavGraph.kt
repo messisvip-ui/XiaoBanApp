@@ -24,6 +24,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.xiaoban.app.ui.screens.chat.ChatScreen
 import com.xiaoban.app.ui.screens.pet.PetHomeScreen
 
 /**
@@ -112,7 +113,11 @@ fun XiaoBanNavGraph(
 
         /** 宠物主页 */
         composable(route = Route.PetHome.path) {
-            PetHomeScreen()
+            PetHomeScreen(
+                onOpenChat = {
+                    navController.navigate(Route.Chat.createRoute("default_conversation"))
+                }
+            )
         }
 
         /** 成长墙 */
@@ -154,7 +159,14 @@ fun XiaoBanNavGraph(
                 navDeepLink { uriPattern = "xiaoban://chat_list" }
             )
         ) {
-            // TODO: ChatListScreen(navController = navController)
+            ChatScreen(
+                conversationId = "default_conversation",
+                onBack = {
+                    navController.navigate(Route.PetHome.path) {
+                        popUpTo(Route.PetHome.path) { inclusive = true }
+                    }
+                }
+            )
         }
 
         /** 对话页面（带 conversationId 参数） */
@@ -175,7 +187,14 @@ fun XiaoBanNavGraph(
             val conversationId = backStackEntry.arguments
                 ?.getString(Route.Chat.ARG_CONVERSATION_ID)
                 .orEmpty()
-            // TODO: ChatScreen(conversationId = conversationId, navController = navController)
+            ChatScreen(
+                conversationId = conversationId,
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.PetHome.path)
+                    }
+                }
+            )
         }
 
         /** 对话设置页（带 conversationId 参数） */

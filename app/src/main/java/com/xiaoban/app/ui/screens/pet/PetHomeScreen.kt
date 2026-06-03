@@ -60,6 +60,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
  */
 @Composable
 fun PetHomeScreen(
+    onOpenChat: () -> Unit = {},
     viewModel: PetHomeViewModel = hiltViewModel()
 ) {
     val pet by viewModel.pet.collectAsState()
@@ -106,7 +107,10 @@ fun PetHomeScreen(
                     AdoptPetScreen(viewModel = viewModel)
                 }
                 else -> {
-                    PetDisplayScreen(viewModel = viewModel)
+                    PetDisplayScreen(
+                        viewModel = viewModel,
+                        onOpenChat = onOpenChat
+                    )
                 }
             }
         }
@@ -260,16 +264,6 @@ private fun PetOptionCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 宠物头像
-            val drawableId = remember(option.drawableName) {
-                try {
-                    // 通过名字查找 drawable 资源 ID
-                    null // Compose 中使用 painterResource 需要编译期资源引用
-                } catch (e: Exception) {
-                    null
-                }
-            }
-
             Box(
                 modifier = Modifier
                     .size(56.dp)
@@ -342,7 +336,10 @@ private fun viewModel_getSpeciesName(species: String): String = when (species) {
 // =============================================================================
 
 @Composable
-private fun PetDisplayScreen(viewModel: PetHomeViewModel) {
+private fun PetDisplayScreen(
+    viewModel: PetHomeViewModel,
+    onOpenChat: () -> Unit
+) {
     val pet = viewModel.pet.collectAsState().value ?: return
 
     Column(
@@ -457,6 +454,21 @@ private fun PetDisplayScreen(viewModel: PetHomeViewModel) {
         }
 
         Spacer(modifier = Modifier.height(28.dp))
+
+        Button(
+            onClick = onOpenChat,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(
+                text = "去树洞聊聊",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         // 关怀行为按钮区域
         Text(

@@ -107,9 +107,14 @@ class ChatRepositoryImpl @Inject constructor(
      *
      * @param conversationId 对话分组 ID
      * @param content 用户输入内容
+     * @param systemPrompt 当前宠物动态组装后的 System Prompt
      * @return 流式结果的 Flow
      */
-    override fun sendMessage(conversationId: String, content: String): Flow<ChatResult> = flow {
+    override fun sendMessage(
+        conversationId: String,
+        content: String,
+        systemPrompt: String?
+    ): Flow<ChatResult> = flow {
         val now = System.currentTimeMillis()
 
         // ---- Step 1: 保存用户消息到本地数据库 ----
@@ -137,7 +142,7 @@ class ChatRepositoryImpl @Inject constructor(
         // ---- Step 3: 构建 AI 请求（流式） ----
         val request = ChatRequest.buildChat(
             model = MODEL_NAME,
-            systemPrompt = SYSTEM_PROMPT,
+            systemPrompt = systemPrompt ?: SYSTEM_PROMPT,
             userMessage = content,
             history = if (historyMessages.isNotEmpty()) historyMessages.dropLast(1) else emptyList(), // 排除刚插入的用户消息（已在 userMessage 中）
             stream = true
@@ -149,20 +154,24 @@ class ChatRepositoryImpl @Inject constructor(
 
             if (!response.isSuccessful) {
                 // API 返回非成功状态码
+                val fallback = "抱歉，我现在有点累了，稍后再聊好吗？(错误码: ${response.code()})"
+                insertAssistantMessage(conversationId, fallback, null)
                 emit(ChatResult(
                     chunk = null,
                     isComplete = true,
-                    fullContent = "抱歉，我现在有点累了，稍后再聊好吗？(错误码: ${response.code()})"
+                    fullContent = fallback
                 ))
                 return@flow
             }
 
             val body = response.body()
             if (body == null) {
+                val fallback = "抱歉，我好像走神了，能再说一遍吗？"
+                insertAssistantMessage(conversationId, fallback, null)
                 emit(ChatResult(
                     chunk = null,
                     isComplete = true,
-                    fullContent = "抱歉，我好像走神了，能再说一遍吗？"
+                    fullContent = fallback
                 ))
                 return@flow
             }
@@ -214,19 +223,7 @@ class ChatRepositoryImpl @Inject constructor(
 
             // ---- Step 6: 保存完整的 AI 回复到数据库 ----
             if (fullContent.isNotEmpty()) {
-                val aiMessageEntity = ChatMessageEntity(
-                    messageId = UUID.randomUUID().toString(),
-                    conversationId = conversationId,
-                    role = Role.ASSISTANT,
-                    content = fullContent,
-                    timestamp = System.currentTimeMillis(),
-                    tokenCount = null,
-                    isOfflineDraft = false,
-                    offlineWriteTime = null,
-                    isFavorite = false,
-                    summaryId = null
-                )
-                chatMessageDao.insertMessage(aiMessageEntity)
+                insertAssistantMessage(conversationId, fullContent, null)
             }
 
             // ---- Step 7: 发射完成结果 ----
@@ -238,17 +235,21 @@ class ChatRepositoryImpl @Inject constructor(
 
         } catch (e: SocketTimeoutException) {
             Log.e(TAG, "API 请求超时", e)
+            val fallback = "抱歉，我思考的时间太长了，能再说一遍吗？"
+            insertAssistantMessage(conversationId, fallback, null)
             emit(ChatResult(
                 chunk = null,
                 isComplete = true,
-                fullContent = "抱歉，我思考的时间太长了，能再说一遍吗？"
+                fullContent = fallback
             ))
         } catch (e: Exception) {
             Log.e(TAG, "对话请求失败", e)
+            val fallback = "抱歉，我好像出了点小问题，请稍后再试试。"
+            insertAssistantMessage(conversationId, fallback, null)
             emit(ChatResult(
                 chunk = null,
                 isComplete = true,
-                fullContent = "抱歉，我好像出了点小问题，请稍后再试试。"
+                fullContent = fallback
             ))
         }
     }
@@ -362,6 +363,29 @@ class ChatRepositoryImpl @Inject constructor(
      */
     override suspend fun deleteConversation(conversationId: String) {
         chatMessageDao.deleteMessagesByConversation(conversationId)
+    }
+
+    /**
+     * 保存一条助手消息。
+     */
+    private suspend fun insertAssistantMessage(
+        conversationId: String,
+        content: String,
+        tokenCount: Int?
+    ) {
+        val aiMessageEntity = ChatMessageEntity(
+            messageId = UUID.randomUUID().toString(),
+            conversationId = conversationId,
+            role = Role.ASSISTANT,
+            content = content,
+            timestamp = System.currentTimeMillis(),
+            tokenCount = tokenCount,
+            isOfflineDraft = false,
+            offlineWriteTime = null,
+            isFavorite = false,
+            summaryId = null
+        )
+        chatMessageDao.insertMessage(aiMessageEntity)
     }
 
     // ========================================================================

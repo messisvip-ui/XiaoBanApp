@@ -28,9 +28,14 @@ interface IChatRepository {
      *
      * @param conversationId 对话分组 ID
      * @param content 用户输入的消息内容
+     * @param systemPrompt 当前对话使用的 System Prompt；为空时由实现层使用默认 Prompt
      * @return 流式结果的 Flow，每个元素包含增量文本块或完成标记
      */
-    fun sendMessage(conversationId: String, content: String): Flow<ChatResult>
+    fun sendMessage(
+        conversationId: String,
+        content: String,
+        systemPrompt: String? = null
+    ): Flow<ChatResult>
 
     /**
      * 获取指定对话的所有消息（响应式监听）
