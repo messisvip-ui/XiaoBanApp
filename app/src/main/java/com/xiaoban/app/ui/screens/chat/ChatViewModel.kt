@@ -1,5 +1,6 @@
 package com.xiaoban.app.ui.screens.chat
 
+import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xiaoban.app.data.prompt.PromptAssembler
@@ -32,7 +33,8 @@ class ChatViewModel @Inject constructor(
     private val chatRepository: IChatRepository,
     private val petRepository: IPetRepository,
     private val userRepository: IUserRepository,
-    private val promptAssembler: PromptAssembler
+    private val promptAssembler: PromptAssembler,
+    private val prefs: SharedPreferences
 ) : ViewModel() {
 
     // ========================================================================
@@ -45,6 +47,7 @@ class ChatViewModel @Inject constructor(
         val streamingText: String = "",
         val petName: String = "小伙伴",
         val petSpecies: String = "cat",
+        val hasApiKey: Boolean = false,
         val error: String? = null
     )
 
@@ -59,6 +62,7 @@ class ChatViewModel @Inject constructor(
 
     init {
         loadPetInfo()
+        refreshAiSettingsStatus()
     }
 
     // ========================================================================
@@ -98,6 +102,13 @@ class ChatViewModel @Inject constructor(
     fun sendMessage(content: String) {
         if (content.isBlank()) return
         if (_uiState.value.isStreaming) return // 防止重复发送
+        if (!hasApiKey()) {
+            _uiState.value = _uiState.value.copy(
+                hasApiKey = false,
+                error = "请先在 AI 设置中填写 API Key"
+            )
+            return
+        }
 
         viewModelScope.launch {
             // 开始流式输出
@@ -173,15 +184,27 @@ class ChatViewModel @Inject constructor(
     }
 
     /**
+     * 刷新 AI 设置状态。
+     */
+    fun refreshAiSettingsStatus() {
+        _uiState.value = _uiState.value.copy(hasApiKey = hasApiKey())
+    }
+
+    /**
      * 开始新对话
      */
     fun startNewConversation() {
         currentConversationId = "conv_${UUID.randomUUID()}"
         _uiState.value = ChatUiState(
             petName = _uiState.value.petName,
-            petSpecies = _uiState.value.petSpecies
+            petSpecies = _uiState.value.petSpecies,
+            hasApiKey = hasApiKey()
         )
         loadMessages()
+    }
+
+    private fun hasApiKey(): Boolean {
+        return prefs.getString("api_key", "").orEmpty().trim().isNotBlank()
     }
 
     private suspend fun buildSystemPrompt(): String {
