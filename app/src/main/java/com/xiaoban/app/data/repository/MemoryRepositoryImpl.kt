@@ -264,9 +264,9 @@ class MemoryRepositoryImpl @Inject constructor(
             }
 
             // 解析 JSON 响应
-            val summaryText: String
-            val moodTag: String?
-            val followUpNeeded: Boolean
+            var summaryText: String
+            var moodTag: String?
+            var followUpNeeded: Boolean
 
             try {
                 val jsonObj = JsonParser.parseString(jsonContent.trim()).asJsonObject

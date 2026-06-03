@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Paw print: main pad -->
+    <path
+        android:fillColor="#FF9B6A"
+        android:pathData="M54,62 C48,62 43,66 43,71 C43,76 48,80 54,80 C60,80 65,76 65,71 C65,66 60,62 54,62z" />
+    <!-- Paw print: toe 1 (left outer) -->
+    <path
+        android:fillColor="#FF9B6A"
+        android:pathData="M38,50 C35,50 32,53 32,56 C32,59 35,62 38,62 C41,62 44,59 44,56 C44,53 41,50 38,50z" />
+    <!-- Paw print: toe 2 (left inner) -->
+    <path
+        android:fillColor="#FF9B6A"
+        android:pathData="M47,44 C44,44 42,47 42,50 C42,53 44,55 47,55 C50,55 53,53 53,50 C53,47 50,44 47,44z" />
+    <!-- Paw print: toe 3 (right inner) -->
+    <path
+        android:fillColor="#FF9B6A"
+        android:pathData="M61,44 C58,44 55,47 55,50 C55,53 58,55 61,55 C64,55 66,53 66,50 C66,47 64,44 61,44z" />
+    <!-- Paw print: toe 4 (right outer) -->
+    <path
+        android:fillColor="#FF9B6A"
+        android:pathData="M70,50 C67,50 64,53 64,56 C64,59 67,62 70,62 C73,62 76,59 76,56 C76,53 73,50 70,50z" />
+</vector>

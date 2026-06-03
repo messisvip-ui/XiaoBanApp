@@ -61,7 +61,7 @@ import com.xiaoban.app.data.local.entity.UserProfileEntity
         OfflinePresetEntity::class
     ],
     version = 1,
-    exportSchema = true
+    exportSchema = false  // TODO: 添加 Room Gradle 插件后改回 true，配置 room.schemaLocation
 )
 @TypeConverters(DateConverters::class, ListConverters::class)
 abstract class AppDatabase : RoomDatabase() {

@@ -34,26 +34,18 @@ interface CareRecordDao {
     fun getRecordsByType(userId: String, type: String): Flow<List<CareRecordEntity>>
 
     /**
-     * 计算某类型关怀行为的连续打卡天数
-     * 使用 SQLite 递归 CTE 计算从今天起向前连续有记录的天数
+     * 获取最近连续打卡的日期列表（最近30天内的去重日期）
+     * 注意：SQLite 递归 CTE 在 Room 中验证不通过，
+     * 连续天数计算逻辑改由 Repository 层 Kotlin 代码完成。
      */
     @Query("""
-        WITH RECURSIVE streak AS (
-            SELECT date(completed_at / 1000, 'unixepoch', 'localtime') AS d
-            FROM care_record
-            WHERE user_id = :userId AND type = :type
-            GROUP BY d
-            HAVING d = date('now', 'localtime')
-            UNION ALL
-            SELECT date(completed_at / 1000, 'unixepoch', 'localtime') AS d
-            FROM care_record
-            WHERE user_id = :userId AND type = :type
-            GROUP BY d
-            HAVING d = date(streak.d, '-1 day')
-        )
-        SELECT COUNT(*) FROM streak
+        SELECT DISTINCT date(completed_at / 1000, 'unixepoch', 'localtime')
+        FROM care_record
+        WHERE user_id = :userId AND type = :type
+          AND completed_at >= :sinceTimestamp
+        ORDER BY 1 DESC
     """)
-    suspend fun getStreakCount(userId: String, type: String): Int
+    suspend fun getRecentDistinctDates(userId: String, type: String, sinceTimestamp: Long): List<String>
 
     /**
      * 获取某类型关怀行为的总次数

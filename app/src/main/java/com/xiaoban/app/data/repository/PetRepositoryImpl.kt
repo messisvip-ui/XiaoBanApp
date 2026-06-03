@@ -9,6 +9,9 @@ import com.xiaoban.app.domain.repository.IPetRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -176,7 +179,7 @@ class PetRepositoryImpl @Inject constructor(
             ?: throw IllegalStateException("尚未领养宠物，无法进行喂养操作")
 
         // 计算连续打卡天数
-        val streakDays = careRecordDao.getStreakCount(currentUserId(), type)
+        val streakDays = calculateStreak(currentUserId(), type)
 
         // 计算经验值增量：基础 + 类型加成 + 连续打卡奖励
         val typeBonus = TYPE_EXP_BONUS[type] ?: 0
@@ -342,6 +345,44 @@ class PetRepositoryImpl @Inject constructor(
             ?: throw IllegalStateException("尚未领养宠物，无法执行放弃操作")
 
         petDao.deletePet(entity.petId)
+    }
+
+    // ========================================================================
+    // 连续打卡天数计算（替代 Room 不支持的递归 CTE）
+    // ========================================================================
+
+    /**
+     * 计算某类型关怀行为的连续打卡天数
+     *
+     * 从 DAO 获取最近30天去重日期列表（降序），然后从"今天"开始
+     * 向前逐天检查是否有记录，直到出现断档为止。
+     */
+    private suspend fun calculateStreak(userId: String, type: String): Int {
+        val thirtyDaysAgo = System.currentTimeMillis() - 30L * 86_400_000L
+        val dates = careRecordDao.getRecentDistinctDates(userId, type, thirtyDaysAgo)
+        if (dates.isEmpty()) return 0
+
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cal = Calendar.getInstance()
+        val today = sdf.format(cal.time)
+
+        // 如果今天没有记录，从昨天开始算
+        if (dates.first() != today) {
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+
+        var streak = 0
+        for (dateStr in dates) {
+            val expected = sdf.format(cal.time)
+            if (dateStr == expected) {
+                streak++
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            } else if (dateStr < expected) {
+                // 日期跳跃，说明有断档
+                break
+            }
+        }
+        return streak
     }
 
     // ========================================================================

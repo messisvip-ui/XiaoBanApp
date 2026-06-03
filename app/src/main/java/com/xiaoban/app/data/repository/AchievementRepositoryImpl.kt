@@ -8,6 +8,9 @@ import com.xiaoban.app.domain.model.AchievementInfo
 import com.xiaoban.app.domain.repository.IAchievementRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -148,7 +151,7 @@ class AchievementRepositoryImpl @Inject constructor(
      * @return 连续打卡天数
      */
     override suspend fun getStreakCount(type: String): Int {
-        return careRecordDao.getStreakCount(currentUserId(), type)
+        return calculateStreak(currentUserId(), type)
     }
 
     /**
@@ -159,6 +162,36 @@ class AchievementRepositoryImpl @Inject constructor(
      */
     override suspend fun getTotalCount(type: String): Int {
         return careRecordDao.getTotalCount(currentUserId(), type)
+    }
+
+    // ========================================================================
+    // 连续打卡天数计算（替代 Room 不支持的递归 CTE）
+    // ========================================================================
+
+    private suspend fun calculateStreak(userId: String, type: String): Int {
+        val thirtyDaysAgo = System.currentTimeMillis() - 30L * 86_400_000L
+        val dates = careRecordDao.getRecentDistinctDates(userId, type, thirtyDaysAgo)
+        if (dates.isEmpty()) return 0
+
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cal = Calendar.getInstance()
+        val today = sdf.format(cal.time)
+
+        if (dates.first() != today) {
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+
+        var streak = 0
+        for (dateStr in dates) {
+            val expected = sdf.format(cal.time)
+            if (dateStr == expected) {
+                streak++
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            } else if (dateStr < expected) {
+                break
+            }
+        }
+        return streak
     }
 
     // ========================================================================
