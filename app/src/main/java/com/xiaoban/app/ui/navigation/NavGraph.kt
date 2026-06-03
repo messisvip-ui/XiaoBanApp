@@ -1,0 +1,278 @@
+package com.xiaoban.app.navigation
+
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
+
+/**
+ * 应用全局导航图
+ *
+ * 基于 Navigation Compose 实现的完整路由注册与页面切换。
+ * 包含以下功能：
+ * - 注册所有页面路由和参数
+ * - 处理路径参数传递（conversationId、accessoryId）
+ * - 支持 Deep Link（从通知点击跳转到特定页面）
+ * - 页面切换过渡动画（滑动 + 淡入淡出）
+ *
+ * @param navController Navigation 控制器，管理页面栈
+ * @param startDestination 起始页面路由，默认为 Splash
+ */
+@Composable
+fun XiaoBanNavGraph(
+    navController: NavHostController,
+    startDestination: String = Route.Splash.path
+) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        // 全局默认过渡动画：水平滑动
+        enterTransition = { defaultEnterTransition() },
+        exitTransition = { defaultExitTransition() },
+        popEnterTransition = { defaultPopEnterTransition() },
+        popExitTransition = { defaultPopExitTransition() }
+    ) {
+        // =====================================================================
+        // 启动与引导页
+        // =====================================================================
+
+        /** 启动页（闪屏页） */
+        composable(
+            route = Route.Splash.path,
+            // 启动页使用淡入动画，无滑动
+            enterTransition = { fadeIn(animationSpec = tween(800)) },
+            exitTransition = { fadeOut(animationSpec = tween(400)) }
+        ) {
+            // TODO: 替换为实际的 SplashScreen 组件
+            // SplashScreen(navController = navController)
+        }
+
+        /** 首次使用引导页 */
+        composable(
+            route = Route.Onboarding.path,
+            enterTransition = { fadeIn(animationSpec = tween(600)) },
+            exitTransition = { fadeOut(animationSpec = tween(400)) }
+        ) {
+            // TODO: 替换为实际的 OnboardingScreen 组件
+            // OnboardingScreen(navController = navController)
+        }
+
+        /** 主界面容器（含底部导航栏） */
+        composable(
+            route = Route.Main.path,
+            enterTransition = { fadeIn(animationSpec = tween(400)) },
+            exitTransition = { fadeOut(animationSpec = tween(400)) }
+        ) {
+            // TODO: 替换为实际的 MainScreen 组件
+            // MainScreen(navController = navController)
+        }
+
+        // =====================================================================
+        // 家园 Tab —— 宠物互动与装扮
+        // =====================================================================
+
+        /** 宠物主页 */
+        composable(route = Route.PetHome.path) {
+            // TODO: PetHomeScreen(navController = navController)
+        }
+
+        /** 成长墙 */
+        composable(route = Route.GrowthWall.path) {
+            // TODO: GrowthWallScreen(navController = navController)
+        }
+
+        /** 装扮商店 */
+        composable(route = Route.Shop.path) {
+            // TODO: ShopScreen(navController = navController)
+        }
+
+        /** 配饰详情页（带 accessoryId 参数） */
+        composable(
+            route = Route.AccessoryDetail.path,
+            arguments = listOf(
+                navArgument(Route.AccessoryDetail.ARG_ACCESSORY_ID) {
+                    type = NavType.StringType
+                    nullable = false
+                }
+            )
+        ) { backStackEntry ->
+            // 从路径参数中获取配饰 ID
+            val accessoryId = backStackEntry.arguments
+                ?.getString(Route.AccessoryDetail.ARG_ACCESSORY_ID)
+                .orEmpty()
+            // TODO: AccessoryDetailScreen(accessoryId = accessoryId, navController = navController)
+        }
+
+        // =====================================================================
+        // 树洞 Tab —— AI 对话与倾诉
+        // =====================================================================
+
+        /** 会话列表页 */
+        composable(
+            route = Route.ChatList.path,
+            // 支持从通知 Deep Link 直接跳转到会话列表
+            deepLinks = listOf(
+                navDeepLink { uriPattern = "xiaoban://chat_list" }
+            )
+        ) {
+            // TODO: ChatListScreen(navController = navController)
+        }
+
+        /** 对话页面（带 conversationId 参数） */
+        composable(
+            route = Route.Chat.path,
+            arguments = listOf(
+                navArgument(Route.Chat.ARG_CONVERSATION_ID) {
+                    type = NavType.StringType
+                    nullable = false
+                }
+            ),
+            // 支持从通知 Deep Link 直接跳转到特定对话
+            deepLinks = listOf(
+                navDeepLink { uriPattern = "xiaoban://chat/{conversationId}" }
+            )
+        ) { backStackEntry ->
+            // 从路径参数中获取会话 ID
+            val conversationId = backStackEntry.arguments
+                ?.getString(Route.Chat.ARG_CONVERSATION_ID)
+                .orEmpty()
+            // TODO: ChatScreen(conversationId = conversationId, navController = navController)
+        }
+
+        /** 对话设置页（带 conversationId 参数） */
+        composable(
+            route = Route.ChatSettings.path,
+            arguments = listOf(
+                navArgument(Route.ChatSettings.ARG_CONVERSATION_ID) {
+                    type = NavType.StringType
+                    nullable = false
+                }
+            )
+        ) { backStackEntry ->
+            val conversationId = backStackEntry.arguments
+                ?.getString(Route.ChatSettings.ARG_CONVERSATION_ID)
+                .orEmpty()
+            // TODO: ChatSettingsScreen(conversationId = conversationId, navController = navController)
+        }
+
+        // =====================================================================
+        // 心情 Tab —— 情绪记录与分析
+        // =====================================================================
+
+        /** 心情日历页 */
+        composable(
+            route = Route.MoodCalendar.path,
+            // 支持从通知 Deep Link 跳转到心情日历
+            deepLinks = listOf(
+                navDeepLink { uriPattern = "xiaoban://mood_calendar" }
+            )
+        ) {
+            // TODO: MoodCalendarScreen(navController = navController)
+        }
+
+        /** 心情趋势页 */
+        composable(route = Route.MoodTrend.path) {
+            // TODO: MoodTrendScreen(navController = navController)
+        }
+
+        /** 心情记录页（新建/编辑） */
+        composable(route = Route.MoodRecord.path) {
+            // TODO: MoodRecordScreen(navController = navController)
+        }
+
+        // =====================================================================
+        // 我的 Tab —— 个人设置与管理
+        // =====================================================================
+
+        /** 个人资料页 */
+        composable(route = Route.Profile.path) {
+            // TODO: ProfileScreen(navController = navController)
+        }
+
+        /** 宠物管理页 */
+        composable(route = Route.PetManage.path) {
+            // TODO: PetManageScreen(navController = navController)
+        }
+
+        /** 提醒设置页 */
+        composable(route = Route.ReminderSettings.path) {
+            // TODO: ReminderSettingsScreen(navController = navController)
+        }
+
+        /** AI 设置页 */
+        composable(route = Route.AISettings.path) {
+            // TODO: AISettingsScreen(navController = navController)
+        }
+
+        /** 记忆管理页 */
+        composable(route = Route.MemoryManage.path) {
+            // TODO: MemoryManageScreen(navController = navController)
+        }
+
+        /** 数据管理页 */
+        composable(route = Route.DataManage.path) {
+            // TODO: DataManageScreen(navController = navController)
+        }
+    }
+}
+
+// =============================================================================
+// 页面过渡动画定义
+// =============================================================================
+
+/** 动画持续时间（毫秒） */
+private const val ANIMATION_DURATION = 350
+
+/**
+ * 默认进入动画：从右侧滑入 + 淡入
+ *
+ * 模拟 Android 标准的页面推入效果，新页面从右向左滑入。
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.defaultEnterTransition() =
+    slideInHorizontally(
+        initialOffsetX = { fullWidth -> fullWidth / 3 },
+        animationSpec = tween(ANIMATION_DURATION)
+    ) + fadeIn(animationSpec = tween(ANIMATION_DURATION))
+
+/**
+ * 默认退出动画：向左滑出 + 淡出
+ *
+ * 当前页面向左滑出，为新页面让出空间。
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.defaultExitTransition() =
+    slideOutHorizontally(
+        targetOffsetX = { fullWidth -> -fullWidth / 3 },
+        animationSpec = tween(ANIMATION_DURATION)
+    ) + fadeOut(animationSpec = tween(ANIMATION_DURATION))
+
+/**
+ * 默认返回进入动画：从左侧滑入 + 淡入
+ *
+ * 返回操作时，底层页面从左侧滑回。
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.defaultPopEnterTransition() =
+    slideInHorizontally(
+        initialOffsetX = { fullWidth -> -fullWidth / 3 },
+        animationSpec = tween(ANIMATION_DURATION)
+    ) + fadeIn(animationSpec = tween(ANIMATION_DURATION))
+
+/**
+ * 默认返回退出动画：向右滑出 + 淡出
+ *
+ * 返回操作时，当前页面向右滑出。
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.defaultPopExitTransition() =
+    slideOutHorizontally(
+        targetOffsetX = { fullWidth -> fullWidth / 3 },
+        animationSpec = tween(ANIMATION_DURATION)
+    ) + fadeOut(animationSpec = tween(ANIMATION_DURATION))

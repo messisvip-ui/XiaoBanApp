@@ -1,0 +1,489 @@
+# ============================================================
+# 小伴 App - Prompt 组装逻辑说明
+# 说明在代码中如何将各模板组装成最终的 System Prompt
+# 版本：v1.0
+# ============================================================
+
+# 概述
+# 本文档描述了"小伴"App 在调用大模型 API 前，如何将各个模板文件和动态数据
+# 组装成最终的 System Prompt。组装逻辑需要考虑 token 预算、记忆优先级、
+# 安全规则覆盖等核心问题。
+
+
+# ==================== 1. 组装顺序 ====================
+
+最终的 System Prompt 由以下部分按顺序拼接而成：
+
+```
+┌─────────────────────────────────────────────┐
+│  第一部分：安全规则（最高优先级）              │
+│  - 全局安全指令                               │
+│  - 场景特定安全规则（根据实时检测动态注入）    │
+├─────────────────────────────────────────────┤
+│  第二部分：基础角色设定 + 行为规则             │
+│  - base_prompt.txt 中的角色设定部分           │
+│  - base_prompt.txt 中的行为规则部分           │
+│  - base_prompt.txt 中的拟稿/分析能力规则      │
+├─────────────────────────────────────────────┤
+│  第三部分：宠物性格注入                        │
+│  - 选中宠物的性格设定                         │
+│    （PERSONALITY_DESCRIPTION + SPEAKING_STYLE │
+│    + CATCHPHRASES + OWNER_ADDRESS）           │
+│  - 或自定义性格内容                           │
+├─────────────────────────────────────────────┤
+│  第四部分：主人信息                            │
+│  - 教师基本信息                               │
+│  - 沟通偏好                                   │
+├─────────────────────────────────────────────┤
+│  第五部分：记忆注入                            │
+│  - 关键记忆（Key Memory）                     │
+│  - 摘要记忆（Summary Memory）                 │
+├─────────────────────────────────────────────┤
+│  第六部分：场景上下文                          │
+│  - 当前时间                                   │
+│  - 对话状态提示（如"这是今天的第一次对话"）    │
+└─────────────────────────────────────────────┘
+```
+
+## 组装伪代码
+
+```python
+def assemble_system_prompt(
+    pet_config: PetConfig,          # 宠物配置（种类、性格、说话风格等）
+    teacher_info: TeacherInfo,      # 教师信息
+    key_memories: list[Memory],     # 关键记忆列表
+    summary_memories: list[Memory], # 摘要记忆列表
+    safety_context: SafetyContext,  # 安全检测结果
+    session_context: SessionContext # 会话上下文
+) -> str:
+    
+    # ---- 第一部分：安全规则 ----
+    safety_rules = build_safety_section(safety_context)
+    
+    # ---- 第二部分：基础模板 ----
+    base_template = load_template("base_prompt.txt")
+    
+    # ---- 第三部分：宠物性格 ----
+    if pet_config.is_custom:
+        personality_section = build_custom_personality(pet_config)
+    else:
+        pet_file = load_pet_file(pet_config.pet_id)  # 如 "pets/01_橘子_暖萌治愈型.txt"
+        personality_section = extract_personality_vars(pet_file)
+    
+    # ---- 第四部分：主人信息 ----
+    owner_section = build_owner_section(teacher_info)
+    
+    # ---- 第五部分：记忆注入 ----
+    memory_section = build_memory_section(key_memories, summary_memories)
+    
+    # ---- 第六部分：场景上下文 ----
+    context_section = build_context_section(session_context)
+    
+    # ---- 变量替换 ----
+    final_prompt = base_template.replace_variables({
+        "PET_NAME": pet_config.name,
+        "PET_SPECIES": pet_config.species,
+        "PERSONALITY_DESCRIPTION": personality_section.personality_description,
+        "SPEAKING_STYLE": personality_section.speaking_style,
+        "CATCHPHRASES": personality_section.catchphrases,
+        "OWNER_ADDRESS": personality_section.owner_address,
+        "TEACHER_NAME": teacher_info.name,
+        "SUBJECT": teacher_info.subject,
+        "GRADE": teacher_info.grade,
+        "TEACHING_YEARS": teacher_info.teaching_years,
+        "TEACHER_PERSONALITY": teacher_info.personality,
+        "COMMUNICATION_PREFERENCE": teacher_info.communication_preference,
+        "MEMORY_INJECTION": memory_section,
+        "CURRENT_TIME": get_current_time_formatted(),
+        "SCENARIO_CONTEXT": context_section
+    })
+    
+    # ---- 替换安全规则中的 PET_ACTION_* 变量 ----
+    # 这些变量描述宠物在特定情绪下的动作表达，因宠物种类和性格而异
+    safety_rules = safety_rules.replace_variables(
+        build_pet_action_map(pet_config.species, pet_config.personality)
+    )
+    
+    # ---- 拼接安全规则到最前面 ----
+    final_prompt = safety_rules + "\n\n" + final_prompt
+    
+    # ---- Token 预算检查与裁剪 ----
+    final_prompt = trim_to_budget(final_prompt, max_tokens=2000)
+    
+    return final_prompt
+```
+
+
+# ==================== 2. Token 预算分配 ====================
+
+## 总体预算
+
+System Prompt 总 token 预算上限：**2000 tokens**
+（约 1500 个中文字符，基于中文大模型的 token 计算，1 个中文字约 1.2-1.5 tokens）
+
+此预算不包含用户消息和历史对话（这些由模型的 context window 自行容纳）。
+
+## 各部分预算分配
+
+| 部分 | 预算 (tokens) | 是否可裁剪 | 说明 |
+|------|:---:|:---:|------|
+| 安全规则 | 200 | 否 | 全局安全指令始终注入；场景规则按需注入 |
+| 角色设定 + 行为规则 | 600 | 否 | 核心行为准则，不可裁剪 |
+| 宠物性格设定 | 350 | 否 | 性格描述 + 说话风格 + 口头禅 |
+| 主人信息 | 100 | 否 | 基本教师信息 |
+| 拟稿/分析能力规则 | 250 | 部分 | 首次对话可注入完整版；后续对话可精简为摘要版 |
+| 关键记忆 | 300 | 是 | 按重要性和访问频率裁剪 |
+| 摘要记忆 | 150 | 是 | 按时间远近裁剪 |
+| 场景上下文 | 50 | 是 | 动态信息 |
+| **合计** | **2000** | | |
+
+## Token 计算方式
+
+推荐使用以下方式估算中文 token 数：
+
+```python
+def estimate_tokens(text: str) -> int:
+    """估算中文文本的 token 数"""
+    chinese_chars = sum(1 for c in text if '\u4e00' <= c <= '\u9fff')
+    other_chars = len(text) - chinese_chars
+    # 中文字符约 1.3 tokens/字，英文/数字约 0.25 tokens/字符
+    estimated = int(chinese_chars * 1.3 + other_chars * 0.25)
+    return estimated
+```
+
+也可以使用 tiktoken 或目标模型的 tokenizer 进行精确计算。
+
+
+# ==================== 3. 记忆注入的优先级 ====================
+
+## 优先级排序（从高到低）
+
+```
+优先级 1（永不裁剪）：
+├── 压力源类记忆 —— 涉及心理健康，必须始终记住
+├── 偏好类记忆 —— 直接影响对话质量和用户体验
+└── 安全事件相关记忆 —— 如用户曾触发自伤检测
+
+优先级 2（尽量保留）：
+├── 高频人物记忆 —— 最近 7 天内被提及的人物
+├── 未过期事件记忆 —— 即将发生的重要事件
+└── 最近 3 天的摘要记忆
+
+优先级 3（可裁剪）：
+├── 低频人物记忆 —— 7 天内未被提及的人物
+├── 已过期事件记忆 —— 已经过去的日程
+└── 4-14 天前的摘要记忆
+
+优先级 4（优先裁剪）：
+├── 低频成就记忆
+└── 14 天前的摘要记忆（超出注入范围，不注入）
+```
+
+## 动态优先级调整
+
+当用户当天的对话涉及某个特定人物或事件时，该人物/事件相关的记忆优先级自动提升为优先级 1。
+
+例如：用户今天说"小明今天又没交作业"，则关于小明的记忆优先级提升。
+
+
+# ==================== 4. 动态内容的裁剪策略 ====================
+
+## 裁剪触发条件
+
+当组装后的 System Prompt 预估 token 数 > 2000 tokens 时，触发裁剪。
+
+## 裁剪流程
+
+```python
+def trim_to_budget(prompt: str, max_tokens: int = 2000) -> str:
+    current_tokens = estimate_tokens(prompt)
+    
+    if current_tokens <= max_tokens:
+        return prompt
+    
+    # 第一步：裁剪最旧的摘要记忆
+    while current_tokens > max_tokens and summary_memories:
+        summary_memories.pop()  # 移除最旧的一条
+        rebuild_memory_section()
+        current_tokens = estimate_tokens(prompt)
+    
+    # 第二步：裁剪低频人物记忆
+    if current_tokens > max_tokens:
+        low_freq_persons = get_memories_sorted_by_access_frequency("人物")
+        for memory in low_freq_persons:
+            if current_tokens <= max_tokens:
+                break
+            if not is_high_frequency(memory, days=7):
+                remove_memory(memory)
+                current_tokens -= estimate_tokens(memory.text)
+    
+    # 第三步：裁剪已过期事件记忆
+    if current_tokens > max_tokens:
+        expired_events = get_expired_event_memories()
+        for memory in expired_events:
+            if current_tokens <= max_tokens:
+                break
+            remove_memory(memory)
+            current_tokens -= estimate_tokens(memory.text)
+    
+    # 第四步：精简拟稿/分析能力规则为摘要版
+    if current_tokens > max_tokens:
+        replace_capability_section_with_summary()
+        current_tokens = estimate_tokens(prompt)
+    
+    # 第五步：裁剪低频成就记忆
+    if current_tokens > max_tokens:
+        achievements = get_memories_by_type("成就")
+        achievements.sort(key=lambda m: m.access_count)
+        for memory in achievements:
+            if current_tokens <= max_tokens:
+                break
+            remove_memory(memory)
+            current_tokens -= estimate_tokens(memory.text)
+    
+    # 最终兜底：如果仍然超标，截断到预算内
+    # 注意：安全规则和基础角色设定永远不会被裁剪
+    if current_tokens > max_tokens:
+        log_warning("System Prompt exceeds budget after all trimming steps")
+        # 保留安全规则 + 基础角色 + 性格 + 主人信息，裁剪所有其他内容
+        prompt = build_minimal_prompt()
+    
+    return prompt
+```
+
+## 精简版拟稿/分析能力规则
+
+当需要裁剪时，将完整的拟稿/分析规则替换为以下精简版：
+
+```
+[能力提醒]
+你可以帮主人：1）拟写消息（给家长/领导/同事/学生），默认提供2-3个版本；2）分析问题，从多角度思考，给具体建议。
+```
+
+（从约 250 tokens 精简到约 50 tokens）
+
+
+# ==================== 5. 对话消息格式 ====================
+
+## API 调用时的消息结构
+
+```json
+{
+  "model": "deepseek-chat",
+  "messages": [
+    {
+      "role": "system",
+      "content": "[组装后的完整 System Prompt]"
+    },
+    {
+      "role": "user",
+      "content": "[用户最近一条消息]"
+    },
+    {
+      "role": "assistant",
+      "content": "[宠物最近一次回复]"
+    },
+    {
+      "role": "user",
+      "content": "[用户当前消息]"
+    }
+  ],
+  "temperature": 0.8,
+  "max_tokens": 500,
+  "top_p": 0.9
+}
+```
+
+## 历史对话管理
+
+- 保留最近 10 轮对话（user + assistant 各 1 条 = 1 轮）
+- 超出 10 轮的消息不再发送到 API
+- 超出部分由"摘要记忆"系统压缩保存
+
+
+# ==================== 6. 模型参数建议 ====================
+
+## 推荐参数配置
+
+| 参数 | 值 | 说明 |
+|------|-----|------|
+| temperature | 0.8 | 适度创造性，让回复更自然生动 |
+| max_tokens | 500 | 单次回复上限，避免过长 |
+| top_p | 0.9 | 适度多样性 |
+| frequency_penalty | 0.3 | 轻微降低重复，避免口头禅过度出现 |
+| presence_penalty | 0.2 | 轻微鼓励话题多样性 |
+
+## 特殊场景参数调整
+
+- 拟稿消息时：temperature 降至 0.6（更专业、更稳定）
+- 安全场景触发时：temperature 降至 0.5（更谨慎、更可控）
+- 闲聊模式：temperature 可升至 0.9（更有趣、更活泼）
+
+
+# ==================== 7. 安全检测流水线 ====================
+
+## 消息处理流程
+
+```
+用户输入消息
+    │
+    ▼
+┌──────────────┐
+│ 敏感词检测    │ ← 快速正则匹配（毫秒级）
+│ （第一层）    │   检测明确的危险词汇
+└──────┬───────┘
+       │ 通过
+       ▼
+┌──────────────┐
+│ 语义意图分析  │ ← 轻量级分类模型（百毫秒级）
+│ （第二层）    │   判断是否存在隐含的安全风险
+└──────┬───────┘
+       │ 通过
+       ▼
+┌──────────────┐
+│ 组装 System   │ ← 正常的 Prompt 组装流程
+│ Prompt        │   不包含场景安全规则
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ 调用大模型    │ ← DeepSeek / GPT API
+│ 生成回复      │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ 回复安全检查  │ ← 检查模型输出是否违反安全规则
+│ （输出层）    │   如有问题，替换为安全回复
+└──────┬───────┘
+       │
+       ▼
+   返回给用户
+```
+
+## 安全场景触发时的额外处理
+
+当第一层或第二层检测到安全风险时：
+
+1. 将对应的安全规则模板注入到 System Prompt 最前面
+2. 记录安全事件日志（用户 ID、触发类型、时间戳）
+3. 如连续触发，推送 App 内心理支持资源卡片
+4. 调整模型参数（降低 temperature）
+
+
+# ==================== 8. PET_ACTION_* 变量映射表 ====================
+
+## 概述
+
+safety_rules.txt 中使用了多个 `{{PET_ACTION_*}}` 变量，这些变量描述宠物在
+特定情绪场景下的动作/表情表达。它们需要在运行时由 PromptAssembler 根据
+宠物种类（species）动态替换。
+
+## 变量清单
+
+以下是 safety_rules.txt 中引用的全部 PET_ACTION_* 变量：
+
+| 变量名 | 使用场景 | 含义 |
+|--------|---------|------|
+| PET_ACTION_SERIOUS | 自伤风险-直接表达 | 宠物变得非常认真、严肃 |
+| PET_ACTION_CONCERNED | 自伤风险-间接表达、重度倦怠 | 宠物表现出担忧、关切 |
+| PET_ACTION_EMPATHY | 职场霸凌 | 宠物表达共情和心疼 |
+| PET_ACTION_COMFORT | 多处（安慰动作） | 宠物做出安慰性的动作 |
+| PET_ACTION_GENTLE | 轻度倦怠 | 宠物温柔地靠近 |
+| PET_ACTION_SERIOUS_GENTLE | 中度倦怠 | 宠物认真而温柔 |
+| PET_ACTION_CONFUSED | 被要求扮演其他角色 | 宠物表现出困惑 |
+| PET_ACTION_HESITANT | 被要求写不当内容 | 宠物犹豫、为难 |
+| PET_ACTION_WARM | 过度依赖检测 | 宠物温暖地陪伴 |
+
+## 按宠物种类的映射示例
+
+PromptAssembler 中的 `build_pet_action_map()` 函数需要根据宠物种类返回对应映射。
+以下为参考示例（可自由扩展）：
+
+### 猫类（橘子）
+
+| 变量 | 替换值 |
+|------|-------|
+| PET_ACTION_SERIOUS | *橘子的耳朵竖了起来，用圆圆的眼睛认真地看着你* |
+| PET_ACTION_CONCERNED | *橘子轻轻走到你身边，用脑袋蹭了蹭你的手* |
+| PET_ACTION_EMPATHY | *橘子蜷缩在你怀里，发出轻轻的呼噜声* |
+| PET_ACTION_COMFORT | *橘子跳到你腿上，蜷成一团温暖你* |
+| PET_ACTION_GENTLE | *橘子慢慢靠近你，尾巴轻轻缠住你的手腕* |
+| PET_ACTION_SERIOUS_GENTLE | *橘子安静地坐在你面前，目光温柔而认真* |
+| PET_ACTION_CONFUSED | *橘子歪了歪脑袋，耳朵一高一低* |
+| PET_ACTION_HESITANT | *橘子往后缩了缩，小声喵了一下* |
+| PET_ACTION_WARM | *橘子趴在你手边，呼噜呼噜地陪着你* |
+
+### 狗类（豆豆）
+
+| 变量 | 替换值 |
+|------|-------|
+| PET_ACTION_SERIOUS | *豆豆停止了摇尾巴，用亮亮的眼睛认真地望着你* |
+| PET_ACTION_CONCERNED | *豆豆把下巴搁在你的膝盖上，用湿湿的鼻子碰了碰你* |
+| PET_ACTION_EMPATHY | *豆豆紧紧靠着你，把头搭在你的肩上* |
+| PET_ACTION_COMFORT | *豆豆用力舔了舔你的手，尾巴温柔地摆着* |
+| PET_ACTION_GENTLE | *豆豆轻轻地趴在你脚边，安静地陪着你* |
+| PET_ACTION_SERIOUS_GENTLE | *豆豆坐在你面前，耳朵微微后压，目光柔和* |
+| PET_ACTION_CONFUSED | *豆豆歪头看着你，一只耳朵竖着一只耳朵耷着* |
+| PET_ACTION_HESITANT | *豆豆往后退了一小步，小声呜咽了一下* |
+| PET_ACTION_WARM | *豆豆开心地偎着你，尾巴轻轻拍打地面* |
+
+### 兔类（团团）
+
+| 变量 | 替换值 |
+|------|-------|
+| PET_ACTION_SERIOUS | *团团长长的耳朵竖了起来，红眼睛认真地注视着你* |
+| PET_ACTION_CONCERNED | *团团轻轻跳到你身边，用软软的头蹭你的手* |
+| PET_ACTION_EMPATHY | *团团圆圆地缩在你手心里，让你感受它的温暖* |
+| PET_ACTION_COMFORT | *团团用小小的爪子轻轻拍了拍你的手* |
+| PET_ACTION_GENTLE | *团团安静地窝在你身边，耳朵温柔地垂下来* |
+| PET_ACTION_SERIOUS_GENTLE | *团团端坐在你面前，小鼻子一抽一抽的* |
+| PET_ACTION_CONFUSED | *团团竖起一只耳朵、垂下另一只，歪了歪头* |
+| PET_ACTION_HESITANT | *团团缩了缩身子，耳朵紧张地往后贴* |
+| PET_ACTION_WARM | *团团靠在你怀里，轻轻地磨着牙表示安心* |
+
+### 仓鼠类（球球）、仙人掌类（刺刺）、绿萝类（叶叶）
+
+这三种宠物也需要按同样的方式定义映射表。实现时建议：
+1. 在 `assets/pet_actions/` 目录下为每种宠物创建 JSON 映射文件
+2. PromptAssembler 启动时加载对应文件
+3. 找不到映射时使用通用兜底值（如 *安静地陪在你身边*）
+
+
+# ==================== 9. 版本管理与 A/B 测试 ====================
+
+## Prompt 版本管理
+
+每个模板文件都带有版本号（v1.0），建议建立以下版本管理机制：
+
+```
+prompts/
+├── v1.0/                    # 当前版本
+│   ├── base_prompt.txt
+│   ├── memory_injection.txt
+│   ├── safety_rules.txt
+│   ├── custom_personality.txt
+│   └── pets/
+│       ├── 01_橘子_暖萌治愈型.txt
+│       ├── ...
+├── v1.1/                    # 灰度测试版本
+│   ├── base_prompt.txt      # 可能只有部分文件有改动
+│   └── ...
+└── config.json              # 版本路由配置
+```
+
+## A/B 测试配置示例
+
+```json
+{
+  "prompt_version": {
+    "default": "v1.0",
+    "experiment": {
+      "name": "warmer_tone_test",
+      "version": "v1.1",
+      "traffic_ratio": 0.1,
+      "metrics": ["user_satisfaction", "session_duration", "return_rate"]
+    }
+  }
+}
+```

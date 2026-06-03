@@ -1,0 +1,174 @@
+# =============================================================================
+# 小伴 App - Version Catalog（版本目录）
+# =============================================================================
+# 统一管理项目所有依赖的版本号和依赖坐标。
+# 在 build.gradle.kts 中通过 libs.xxx 引用。
+# 文档：https://docs.gradle.org/current/userguide/platforms.html
+# =============================================================================
+
+[versions]
+# ---- 构建工具 ----
+agp = "8.4.2"
+kotlin = "1.9.24"
+ksp = "1.9.24-1.0.20"
+
+# ---- AndroidX 核心 ----
+coreKtx = "1.13.1"
+lifecycleRuntimeKtx = "2.8.2"
+lifecycleViewmodelCompose = "2.8.2"
+lifecycleRuntimeCompose = "2.8.2"
+activityCompose = "1.9.0"
+
+# ---- Compose ----
+composeBom = "2024.06.00"
+composeCompiler = "1.5.14"
+
+# ---- Navigation ----
+navigationCompose = "2.7.7"
+
+# ---- Room（本地数据库） ----
+room = "2.6.1"
+
+# ---- Hilt（依赖注入） ----
+hilt = "2.51.1"
+hiltNavigationCompose = "1.2.0"
+
+# ---- 网络请求 ----
+retrofit = "2.11.0"
+okhttp = "4.12.0"
+gson = "2.11.0"
+
+# ---- DataStore（键值对存储） ----
+datastorePreferences = "1.1.1"
+
+# ---- WorkManager（后台任务） ----
+workRuntime = "2.9.0"
+workRuntimeKtx = "2.9.0"
+
+# ---- Coroutines（协程） ----
+coroutines = "1.8.1"
+
+# ---- Serialization ----
+serializationJson = "1.7.0"
+
+# ---- Lottie（动画） ----
+lottieCompose = "6.4.1"
+
+# ---- Accompanist（Compose 辅助库） ----
+accompanist = "0.34.0"
+
+# ---- Coil（图片加载） ----
+coilCompose = "2.7.0"
+
+# ---- Vico（图表库，用于心情趋势图） ----
+# 注意：Vico 2.x 目前仍为 alpha 版本，API 不稳定。
+# MVP 阶段使用 Compose Canvas 自绘心情趋势图，不依赖第三方图表库。
+# 后续如需更丰富的图表功能，可评估 Vico 稳定版或 MPAndroidChart。
+# vico = "2.0.0-alpha.21"  # 暂时注释，待稳定后评估
+
+# ---- Hilt WorkManager 集成（Worker 中使用 Hilt 注入） ----
+hiltWork = "1.2.0"
+
+# ---- Splash Screen API ----
+coreSplashscreen = "1.0.1"
+
+# ---- 测试 ----
+junit = "4.13.2"
+junitVersion = "1.2.1"
+espressoCore = "3.6.1"
+mockk = "1.13.12"
+coroutinesTest = "1.8.1"
+turbine = "1.1.0"
+
+[libraries]
+# ---- AndroidX 核心 ----
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+
+# ---- Compose BOM（统一版本管理） ----
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+androidx-compose-animation = { group = "androidx.compose.animation", name = "animation" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+
+# ---- Navigation Compose ----
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+
+# ---- Room（本地数据库） ----
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+
+# ---- Hilt（依赖注入） ----
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
+
+# ---- 网络请求 ----
+retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
+okhttp-core = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
+
+# ---- DataStore（键值对存储） ----
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
+
+# ---- WorkManager（后台任务调度） ----
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "workRuntime" }
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
+
+# ---- Kotlinx Coroutines（协程） ----
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+
+# ---- Kotlinx Serialization（JSON 序列化） ----
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
+
+# ---- Lottie Compose（动画库） ----
+lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottieCompose" }
+
+# ---- Accompanist（Compose 辅助工具集） ----
+accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
+accompanist-systemuicontroller = { group = "com.google.accompanist", name = "accompanist-systemuicontroller", version.ref = "accompanist" }
+
+# ---- Coil Compose（图片加载） ----
+coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coilCompose" }
+
+# ---- Vico（Compose 图表，用于心情趋势图） ----
+# 暂时注释：MVP 阶段使用 Compose Canvas 自绘图表
+# vico-compose = { group = "com.patrykandpatrick.vico", name = "compose", version.ref = "vico" }
+# vico-compose-m3 = { group = "com.patrykandpatrick.vico", name = "compose-m3", version.ref = "vico" }
+
+# ---- Hilt WorkManager 集成 ----
+androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltWork" }
+androidx-hilt-work-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
+
+# ---- Splash Screen ----
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
+
+# ---- 测试依赖 ----
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+
+[plugins]
+# ---- 构建插件 ----
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

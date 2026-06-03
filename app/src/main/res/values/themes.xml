@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 小伴 App 主题 -->
+    <style name="Theme.XiaoBan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#FFFFF8F0</item>
+    </style>
+
+    <!-- 启动画面主题 -->
+    <style name="Theme.XiaoBan.Splash" parent="Theme.XiaoBan">
+        <item name="android:windowBackground">#FFFFF8F0</item>
+    </style>
+</resources>

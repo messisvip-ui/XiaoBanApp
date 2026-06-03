@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">小伴</string>
+
+    <!-- 底部导航 Tab -->
+    <string name="tab_home">家园</string>
+    <string name="tab_treehole">树洞</string>
+    <string name="tab_mood">心情</string>
+    <string name="tab_profile">我的</string>
+
+    <!-- 通用 -->
+    <string name="btn_confirm">确认</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_save">保存</string>
+    <string name="btn_delete">删除</string>
+    <string name="btn_back">返回</string>
+
+    <!-- 宠物相关 -->
+    <string name="pet_adopt">领养</string>
+    <string name="pet_checkin">已完成</string>
+    <string name="pet_level_format">Lv.%d</string>
+    <string name="pet_affinity_format">亲密度 %d</string>
+
+    <!-- 打卡类型 -->
+    <string name="care_water">喝水</string>
+    <string name="care_walk">走动</string>
+    <string name="care_eye_rest">休息眼睛</string>
+    <string name="care_smile">微笑</string>
+    <string name="care_exercise">运动</string>
+    <string name="care_breathe">深呼吸</string>
+    <string name="care_sleep">早睡</string>
+    <string name="care_chat">聊天</string>
+
+    <!-- 心情标签 -->
+    <string name="mood_happy">开心</string>
+    <string name="mood_calm">平静</string>
+    <string name="mood_tired">疲惫</string>
+    <string name="mood_anxious">焦虑</string>
+    <string name="mood_sad">难过</string>
+    <string name="mood_angry">生气</string>
+
+    <!-- 空状态 -->
+    <string name="empty_no_chat">还没有对话呢，去树洞和小伴聊聊吧</string>
+    <string name="empty_no_mood">还没有心情记录，点击下方按钮开始吧</string>
+    <string name="empty_no_achievement">还没有成就，坚持打卡就能解锁哦</string>
+
+    <!-- 错误提示 -->
+    <string name="error_network">网络连接失败，请检查网络设置</string>
+    <string name="error_api_timeout">AI 响应超时，请稍后再试</string>
+    <string name="error_unknown">出了点小问题，请稍后重试</string>
+</resources>
