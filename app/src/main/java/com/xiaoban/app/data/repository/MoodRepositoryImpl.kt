@@ -1,7 +1,9 @@
 package com.xiaoban.app.data.repository
 
 import com.xiaoban.app.data.local.dao.MoodEntryDao
+import com.xiaoban.app.data.local.dao.UserProfileDao
 import com.xiaoban.app.data.local.entity.MoodEntryEntity
+import com.xiaoban.app.data.local.entity.UserProfileEntity
 import com.xiaoban.app.domain.model.MoodRecord
 import com.xiaoban.app.domain.repository.IMoodRepository
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +25,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class MoodRepositoryImpl @Inject constructor(
-    private val moodEntryDao: MoodEntryDao
+    private val moodEntryDao: MoodEntryDao,
+    private val userProfileDao: UserProfileDao
 ) : IMoodRepository {
 
     // ========================================================================
@@ -41,6 +44,22 @@ class MoodRepositoryImpl @Inject constructor(
 
     private fun currentUserId(): String = "default_user"
 
+    private suspend fun ensureDefaultUserExists() {
+        val userId = currentUserId()
+        val existingUser = userProfileDao.getUserProfileById(userId)
+        if (existingUser == null) {
+            val now = System.currentTimeMillis()
+            userProfileDao.insertOrUpdate(
+                UserProfileEntity(
+                    userId = userId,
+                    name = "老师",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+    }
+
     // ========================================================================
     // IMoodRepository 接口实现
     // ========================================================================
@@ -54,6 +73,7 @@ class MoodRepositoryImpl @Inject constructor(
      * @param entry 心情记录数据
      */
     override suspend fun recordMood(entry: MoodRecord) {
+        ensureDefaultUserExists()
         val entity = entry.toEntity()
         moodEntryDao.insertOrUpdateEntry(entity)
     }

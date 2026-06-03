@@ -61,6 +61,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun PetHomeScreen(
     onOpenChat: () -> Unit = {},
+    onOpenMood: () -> Unit = {},
     viewModel: PetHomeViewModel = hiltViewModel()
 ) {
     val pet by viewModel.pet.collectAsState()
@@ -109,7 +110,8 @@ fun PetHomeScreen(
                 else -> {
                     PetDisplayScreen(
                         viewModel = viewModel,
-                        onOpenChat = onOpenChat
+                        onOpenChat = onOpenChat,
+                        onOpenMood = onOpenMood
                     )
                 }
             }
@@ -338,7 +340,8 @@ private fun viewModel_getSpeciesName(species: String): String = when (species) {
 @Composable
 private fun PetDisplayScreen(
     viewModel: PetHomeViewModel,
-    onOpenChat: () -> Unit
+    onOpenChat: () -> Unit,
+    onOpenMood: () -> Unit
 ) {
     val pet = viewModel.pet.collectAsState().value ?: return
 
@@ -464,6 +467,21 @@ private fun PetDisplayScreen(
         ) {
             Text(
                 text = "去树洞聊聊",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onOpenMood,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(
+                text = "记录今天心情",
                 style = MaterialTheme.typography.titleMedium
             )
         }

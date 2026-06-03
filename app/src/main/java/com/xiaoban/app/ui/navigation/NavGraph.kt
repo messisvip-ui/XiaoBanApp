@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.xiaoban.app.ui.screens.chat.ChatScreen
+import com.xiaoban.app.ui.screens.mood.MoodCalendarScreen
 import com.xiaoban.app.ui.screens.pet.PetHomeScreen
 import com.xiaoban.app.ui.screens.settings.AISettingsScreen
 
@@ -117,6 +118,9 @@ fun XiaoBanNavGraph(
             PetHomeScreen(
                 onOpenChat = {
                     navController.navigate(Route.Chat.createRoute("default_conversation"))
+                },
+                onOpenMood = {
+                    navController.navigate(Route.MoodCalendar.path)
                 }
             )
         }
@@ -232,7 +236,13 @@ fun XiaoBanNavGraph(
                 navDeepLink { uriPattern = "xiaoban://mood_calendar" }
             )
         ) {
-            // TODO: MoodCalendarScreen(navController = navController)
+            MoodCalendarScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.PetHome.path)
+                    }
+                }
+            )
         }
 
         /** 心情趋势页 */
