@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.xiaoban.app.ui.screens.pet.PetHomeScreen
 
 /**
  * 应用全局导航图
@@ -83,7 +84,7 @@ fun XiaoBanNavGraph(
 
         /** 宠物主页 */
         composable(route = Route.PetHome.path) {
-            // TODO: PetHomeScreen(navController = navController)
+            PetHomeScreen()
         }
 
         /** 成长墙 */
