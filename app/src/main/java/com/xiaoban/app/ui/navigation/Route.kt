@@ -1,4 +1,4 @@
-package com.xiaoban.app.navigation
+package com.xiaoban.app.ui.navigation
 
 /**
  * 应用全局路由定义

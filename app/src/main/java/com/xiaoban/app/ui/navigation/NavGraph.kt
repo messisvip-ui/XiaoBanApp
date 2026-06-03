@@ -1,4 +1,4 @@
-package com.xiaoban.app.navigation
+package com.xiaoban.app.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
