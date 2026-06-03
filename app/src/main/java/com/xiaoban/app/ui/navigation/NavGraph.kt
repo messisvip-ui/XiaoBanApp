@@ -6,7 +6,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.delay
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -54,8 +64,26 @@ fun XiaoBanNavGraph(
             enterTransition = { fadeIn(animationSpec = tween(800)) },
             exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
-            // TODO: 替换为实际的 SplashScreen 组件
-            // SplashScreen(navController = navController)
+            // 简单闪屏：显示 App 名，800ms 后自动跳转到宠物主页
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "小伴",
+                    style = MaterialTheme.typography.displayLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            LaunchedEffect(Unit) {
+                delay(800)
+                navController.navigate(Route.PetHome.path) {
+                    popUpTo(Route.Splash.path) { inclusive = true }
+                }
+            }
         }
 
         /** 首次使用引导页 */

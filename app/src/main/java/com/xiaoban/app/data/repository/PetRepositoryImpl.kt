@@ -2,8 +2,10 @@ package com.xiaoban.app.data.repository
 
 import com.xiaoban.app.data.local.dao.CareRecordDao
 import com.xiaoban.app.data.local.dao.PetDao
+import com.xiaoban.app.data.local.dao.UserProfileDao
 import com.xiaoban.app.data.local.entity.CareRecordEntity
 import com.xiaoban.app.data.local.entity.PetEntity
+import com.xiaoban.app.data.local.entity.UserProfileEntity
 import com.xiaoban.app.domain.model.PetInfo
 import com.xiaoban.app.domain.repository.IPetRepository
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +29,8 @@ import javax.inject.Singleton
 @Singleton
 class PetRepositoryImpl @Inject constructor(
     private val petDao: PetDao,
-    private val careRecordDao: CareRecordDao
+    private val careRecordDao: CareRecordDao,
+    private val userProfileDao: UserProfileDao
 ) : IPetRepository {
 
     // ========================================================================
@@ -92,6 +95,29 @@ class PetRepositoryImpl @Inject constructor(
      */
     private fun currentUserId(): String = "default_user"
 
+    /**
+     * 确保默认用户存在于数据库中
+     *
+     * PetEntity 的 user_id 有外键约束指向 UserProfileEntity，
+     * 因此在插入宠物前必须确保用户记录存在。
+     * MVP 阶段使用 "default_user" 作为固定用户 ID。
+     */
+    private suspend fun ensureDefaultUserExists() {
+        val userId = currentUserId()
+        val existingUser = userProfileDao.getUserProfileById(userId)
+        if (existingUser == null) {
+            val now = System.currentTimeMillis()
+            userProfileDao.insertOrUpdate(
+                UserProfileEntity(
+                    userId = userId,
+                    name = "老师",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+    }
+
     // ========================================================================
     // IPetRepository 接口实现
     // ========================================================================
@@ -117,6 +143,9 @@ class PetRepositoryImpl @Inject constructor(
      * @return 创建成功的宠物信息
      */
     override suspend fun adoptPet(species: String, name: String, personality: String): PetInfo {
+        // 确保默认用户存在（解决外键约束问题）
+        ensureDefaultUserExists()
+
         // 检查是否已经领养过宠物（每用户仅允许一只）
         val existingPet = petDao.getPetByUserId(currentUserId()).first()
         if (existingPet != null) {
