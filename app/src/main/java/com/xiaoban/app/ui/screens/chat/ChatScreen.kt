@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +67,7 @@ import java.util.Locale
 fun ChatScreen(
     conversationId: String,
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
@@ -109,7 +111,8 @@ fun ChatScreen(
             ChatTopBar(
                 petName = uiState.petName,
                 petSpecies = uiState.petSpecies,
-                onBack = onBack
+                onBack = onBack,
+                onOpenSettings = onOpenSettings
             )
         },
         bottomBar = {
@@ -188,7 +191,8 @@ fun ChatScreen(
 private fun ChatTopBar(
     petName: String,
     petSpecies: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
@@ -235,6 +239,13 @@ private fun ChatTopBar(
                         text = "树洞",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "AI 设置"
                     )
                 }
             }

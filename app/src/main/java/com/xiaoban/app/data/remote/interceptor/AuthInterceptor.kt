@@ -1,9 +1,9 @@
 package com.xiaoban.app.remote.interceptor
 
+import android.content.SharedPreferences
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
-import javax.inject.Named
 
 /**
  * OkHttp 认证拦截器
@@ -29,10 +29,10 @@ import javax.inject.Named
  * }
  * ```
  *
- * @property apiKey 大模型 API 密钥，由构造函数注入
+ * @property prefs 应用设置，用于实时读取 API Key
  */
 class AuthInterceptor @Inject constructor(
-    @Named("api_key") private val apiKey: String
+    private val prefs: SharedPreferences
 ) : Interceptor {
 
     /**
@@ -45,6 +45,7 @@ class AuthInterceptor @Inject constructor(
      */
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
+        val apiKey = prefs.getString("api_key", "").orEmpty().trim()
 
         // 如果 API Key 为空，直接放行（方便本地调试）
         if (apiKey.isBlank()) {

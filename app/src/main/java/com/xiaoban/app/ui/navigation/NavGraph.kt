@@ -26,6 +26,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.xiaoban.app.ui.screens.chat.ChatScreen
 import com.xiaoban.app.ui.screens.pet.PetHomeScreen
+import com.xiaoban.app.ui.screens.settings.AISettingsScreen
 
 /**
  * 应用全局导航图
@@ -165,6 +166,9 @@ fun XiaoBanNavGraph(
                     navController.navigate(Route.PetHome.path) {
                         popUpTo(Route.PetHome.path) { inclusive = true }
                     }
+                },
+                onOpenSettings = {
+                    navController.navigate(Route.AISettings.path)
                 }
             )
         }
@@ -193,6 +197,9 @@ fun XiaoBanNavGraph(
                     if (!navController.popBackStack()) {
                         navController.navigate(Route.PetHome.path)
                     }
+                },
+                onOpenSettings = {
+                    navController.navigate(Route.AISettings.path)
                 }
             )
         }
@@ -259,7 +266,13 @@ fun XiaoBanNavGraph(
 
         /** AI 设置页 */
         composable(route = Route.AISettings.path) {
-            // TODO: AISettingsScreen(navController = navController)
+            AISettingsScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.PetHome.path)
+                    }
+                }
+            )
         }
 
         /** 记忆管理页 */

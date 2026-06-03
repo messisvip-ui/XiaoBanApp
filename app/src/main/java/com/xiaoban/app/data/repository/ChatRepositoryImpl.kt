@@ -1,5 +1,6 @@
 package com.xiaoban.app.data.repository
 
+import android.content.SharedPreferences
 import android.util.Log
 import com.google.gson.Gson
 import com.xiaoban.app.data.local.dao.ChatMessageDao
@@ -40,7 +41,8 @@ import javax.inject.Singleton
 class ChatRepositoryImpl @Inject constructor(
     private val chatMessageDao: ChatMessageDao,
     private val aiApiService: AiApiService,
-    private val gson: Gson
+    private val gson: Gson,
+    private val prefs: SharedPreferences
 ) : IChatRepository {
 
     // ========================================================================
@@ -50,8 +52,8 @@ class ChatRepositoryImpl @Inject constructor(
     companion object {
         private const val TAG = "ChatRepository"
 
-        /** AI 对话使用的模型名称 */
-        private const val MODEL_NAME = "deepseek-chat"
+        /** AI 对话默认使用的模型名称 */
+        private const val DEFAULT_MODEL_NAME = "deepseek-chat"
 
         /**
          * 宠物人格设定的 System Prompt
@@ -88,6 +90,13 @@ class ChatRepositoryImpl @Inject constructor(
     // ========================================================================
 
     private fun currentUserId(): String = "default_user"
+
+    private fun currentModelName(): String {
+        return prefs.getString("model_name", DEFAULT_MODEL_NAME)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_MODEL_NAME
+    }
 
     // ========================================================================
     // IChatRepository 接口实现
@@ -141,7 +150,7 @@ class ChatRepositoryImpl @Inject constructor(
 
         // ---- Step 3: 构建 AI 请求（流式） ----
         val request = ChatRequest.buildChat(
-            model = MODEL_NAME,
+            model = currentModelName(),
             systemPrompt = systemPrompt ?: SYSTEM_PROMPT,
             userMessage = content,
             history = if (historyMessages.isNotEmpty()) historyMessages.dropLast(1) else emptyList(), // 排除刚插入的用户消息（已在 userMessage 中）
@@ -309,7 +318,7 @@ class ChatRepositoryImpl @Inject constructor(
             try {
                 // 构建非流式请求（离线同步使用非流式以提高效率）
                 val request = ChatRequest.buildChat(
-                    model = MODEL_NAME,
+                    model = currentModelName(),
                     systemPrompt = SYSTEM_PROMPT,
                     userMessage = draft.content,
                     stream = false
