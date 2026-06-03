@@ -29,6 +29,8 @@ import com.xiaoban.app.ui.screens.main.MainScreen
 import com.xiaoban.app.ui.screens.mood.MoodCalendarScreen
 import com.xiaoban.app.ui.screens.pet.PetHomeScreen
 import com.xiaoban.app.ui.screens.settings.AISettingsScreen
+import com.xiaoban.app.ui.screens.settings.DataManageScreen
+import com.xiaoban.app.ui.screens.settings.ReminderSettingsScreen
 
 /**
  * 应用全局导航图
@@ -109,6 +111,12 @@ fun XiaoBanNavGraph(
             MainScreen(
                 onOpenAiSettings = {
                     navController.navigate(Route.AISettings.path)
+                },
+                onOpenReminderSettings = {
+                    navController.navigate(Route.ReminderSettings.path)
+                },
+                onOpenDataManage = {
+                    navController.navigate(Route.DataManage.path)
                 }
             )
         }
@@ -278,7 +286,13 @@ fun XiaoBanNavGraph(
 
         /** 提醒设置页 */
         composable(route = Route.ReminderSettings.path) {
-            // TODO: ReminderSettingsScreen(navController = navController)
+            ReminderSettingsScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                }
+            )
         }
 
         /** AI 设置页 */
@@ -299,7 +313,13 @@ fun XiaoBanNavGraph(
 
         /** 数据管理页 */
         composable(route = Route.DataManage.path) {
-            // TODO: DataManageScreen(navController = navController)
+            DataManageScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                }
+            )
         }
     }
 }
