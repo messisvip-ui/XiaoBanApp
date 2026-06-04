@@ -10,17 +10,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DataObject
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 
 /**
  * 数据管理页 MVP。
@@ -28,10 +40,24 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun DataManageScreen(
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: DataManageViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showClearConfirm by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.message, uiState.error) {
+        val text = uiState.message ?: uiState.error
+        if (text != null) {
+            snackbarHostState.showSnackbar(text)
+            viewModel.clearNotice()
+        }
+    }
+
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SettingsTopBar(
                 title = "数据管理",
@@ -66,7 +92,7 @@ fun DataManageScreen(
                         modifier = Modifier.padding(top = 12.dp)
                     )
                     Text(
-                        text = "宠物、树洞对话、心情记录和设置都存放在本地数据库或本地设置中。",
+                        text = "宠物、树洞对话、心情记录和成就等内容存放在本地数据库中；AI Key 和提醒开关存放在本地设置中。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 6.dp)
@@ -83,12 +109,42 @@ fun DataManageScreen(
             }
 
             OutlinedButton(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.fillMaxWidth()
+                onClick = { showClearConfirm = true },
+                enabled = !uiState.isClearing,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
             ) {
-                Text("清除本地数据（后续开放）")
+                Text(if (uiState.isClearing) "清除中..." else "清除本地记录")
             }
         }
+    }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text("确认清除本地记录？") },
+            text = {
+                Text(
+                    text = "这会删除宠物、关怀记录、树洞对话、心情记录、记忆和成就。AI 设置和提醒开关会保留。"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearConfirm = false
+                        viewModel.clearLocalRecords()
+                    }
+                ) {
+                    Text("确认清除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 }
