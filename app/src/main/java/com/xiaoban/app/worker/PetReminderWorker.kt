@@ -1,6 +1,7 @@
 package com.xiaoban.app.worker
 
 import android.app.PendingIntent
+import android.content.SharedPreferences
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -31,11 +32,16 @@ import kotlinx.coroutines.flow.first
 class PetReminderWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted workerParams: WorkerParameters,
-    private val petRepository: IPetRepository
+    private val petRepository: IPetRepository,
+    private val prefs: SharedPreferences
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
         return try {
+            if (!prefs.getBoolean(PetReminderScheduler.KEY_REMINDER_ENABLED, true)) {
+                return Result.success()
+            }
+
             val pet = petRepository.getPet().first()
 
             // 如果没有领养宠物，不发通知
