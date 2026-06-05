@@ -256,6 +256,11 @@ fun XiaoBanNavGraph(
                         navController.navigate(Route.PetHome.path)
                     }
                 },
+                onSaved = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                },
                 showBackButton = true
             )
         }
@@ -301,6 +306,11 @@ fun XiaoBanNavGraph(
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(Route.PetHome.path)
+                    }
+                },
+                onSaved = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
                     }
                 }
             )

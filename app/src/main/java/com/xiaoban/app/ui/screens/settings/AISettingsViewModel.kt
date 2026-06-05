@@ -20,6 +20,7 @@ class AISettingsViewModel @Inject constructor(
         val apiKey: String = "",
         val baseUrl: String = DEFAULT_BASE_URL,
         val modelName: String = DEFAULT_MODEL_NAME,
+        val saveCompletedCount: Int = 0,
         val message: String? = null,
         val error: String? = null
     )
@@ -58,6 +59,7 @@ class AISettingsViewModel @Inject constructor(
         _uiState.value = state.copy(
             baseUrl = normalizedBaseUrl,
             modelName = normalizedModel,
+            saveCompletedCount = state.saveCompletedCount + 1,
             message = "AI 设置已保存",
             error = null
         )
@@ -79,6 +81,10 @@ class AISettingsViewModel @Inject constructor(
 
     fun clearNotice() {
         _uiState.value = _uiState.value.copy(message = null, error = null)
+    }
+
+    fun consumeSaveCompleted() {
+        _uiState.value = _uiState.value.copy(saveCompletedCount = 0)
     }
 
     private fun loadSettings(): AISettingsUiState {

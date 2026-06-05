@@ -76,6 +76,7 @@ fun MainScreen(
             Route.MoodCalendar.path -> {
                 MoodCalendarScreen(
                     onBack = { selectedRoute = Route.PetHome.path },
+                    onSaved = { selectedRoute = Route.PetHome.path },
                     showBackButton = false,
                     modifier = Modifier.padding(innerPadding)
                 )

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,6 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun AISettingsScreen(
     onBack: () -> Unit,
+    onSaved: () -> Unit = onBack,
     modifier: Modifier = Modifier,
     viewModel: AISettingsViewModel = hiltViewModel()
 ) {
@@ -62,6 +64,13 @@ fun AISettingsScreen(
         if (text != null) {
             snackbarHostState.showSnackbar(text)
             viewModel.clearNotice()
+        }
+    }
+
+    LaunchedEffect(uiState.saveCompletedCount) {
+        if (uiState.saveCompletedCount > 0) {
+            viewModel.consumeSaveCompleted()
+            onSaved()
         }
     }
 
@@ -161,7 +170,10 @@ fun AISettingsScreen(
 
 @Composable
 private fun AISettingsTopBar(onBack: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(
+        modifier = Modifier.statusBarsPadding(),
+        color = MaterialTheme.colorScheme.surface
+    ) {
         Column {
             Row(
                 modifier = Modifier

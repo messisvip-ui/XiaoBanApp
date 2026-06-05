@@ -45,11 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.xiaoban.app.R
 
 /**
  * 宠物主页 Screen
@@ -280,14 +282,11 @@ private fun PetOptionCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = option.name.first().toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = if (option.enabled) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                Image(
+                    painter = painterResource(id = getPetDrawableRes(option.species)),
+                    contentDescription = option.name,
+                    modifier = Modifier.size(52.dp),
+                    contentScale = ContentScale.Fit
                 )
             }
 
@@ -332,6 +331,16 @@ private fun viewModel_getSpeciesName(species: String): String = when (species) {
     "cactus" -> "小仙人掌"
     "plant" -> "小绿萝"
     else -> species
+}
+
+private fun getPetDrawableRes(species: String): Int = when (species) {
+    "cat" -> R.drawable.pet_cat_juzi
+    "dog" -> R.drawable.pet_dog_doudou
+    "rabbit" -> R.drawable.pet_rabbit_tuantuan
+    "hamster" -> R.drawable.pet_hamster_qiuqiu
+    "cactus" -> R.drawable.pet_cactus_cici
+    "plant" -> R.drawable.pet_plant_yeye
+    else -> R.drawable.pet_cat_juzi
 }
 
 // =============================================================================
@@ -398,11 +407,11 @@ private fun PetDisplayScreen(
                 .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            // 使用宠物种类首字作为占位符（正式版本使用 Lottie / Coil 加载图片）
-            Text(
-                text = pet.name.first().toString(),
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+            Image(
+                painter = painterResource(id = getPetDrawableRes(pet.species)),
+                contentDescription = pet.name,
+                modifier = Modifier.size(184.dp),
+                contentScale = ContentScale.Fit
             )
         }
 

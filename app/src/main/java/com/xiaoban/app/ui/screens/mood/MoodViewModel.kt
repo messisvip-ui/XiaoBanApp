@@ -41,6 +41,7 @@ class MoodViewModel @Inject constructor(
         val selectedMoodIndex: Int = -1,
         val note: String = "",
         val isSaving: Boolean = false,
+        val saveCompletedCount: Int = 0,
         val message: String? = null,
         val error: String? = null
     ) {
@@ -119,7 +120,8 @@ class MoodViewModel @Inject constructor(
                 moodRepository.recordMood(record)
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    message = "心情已保存"
+                    message = "心情已保存",
+                    saveCompletedCount = _uiState.value.saveCompletedCount + 1
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
@@ -132,6 +134,10 @@ class MoodViewModel @Inject constructor(
 
     fun clearNotice() {
         _uiState.value = _uiState.value.copy(message = null, error = null)
+    }
+
+    fun consumeSaveCompleted() {
+        _uiState.value = _uiState.value.copy(saveCompletedCount = 0)
     }
 
     private fun switchMonth(month: YearMonth) {

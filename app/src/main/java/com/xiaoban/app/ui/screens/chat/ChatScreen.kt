@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -245,7 +246,10 @@ private fun ChatTopBar(
     onOpenSettings: () -> Unit,
     showBackButton: Boolean
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(
+        modifier = Modifier.statusBarsPadding(),
+        color = MaterialTheme.colorScheme.surface
+    ) {
         Column {
             Row(
                 modifier = Modifier

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +56,7 @@ import com.xiaoban.app.ui.components.MoodSelector
 @Composable
 fun MoodCalendarScreen(
     onBack: () -> Unit,
+    onSaved: () -> Unit = onBack,
     showBackButton: Boolean = true,
     modifier: Modifier = Modifier,
     viewModel: MoodViewModel = hiltViewModel()
@@ -67,6 +69,13 @@ fun MoodCalendarScreen(
         if (text != null) {
             snackbarHostState.showSnackbar(text)
             viewModel.clearNotice()
+        }
+    }
+
+    LaunchedEffect(uiState.saveCompletedCount) {
+        if (uiState.saveCompletedCount > 0) {
+            viewModel.consumeSaveCompleted()
+            onSaved()
         }
     }
 
@@ -118,7 +127,10 @@ private fun MoodTopBar(
     onBack: () -> Unit,
     showBackButton: Boolean
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(
+        modifier = Modifier.statusBarsPadding(),
+        color = MaterialTheme.colorScheme.surface
+    ) {
         Column {
             Row(
                 modifier = Modifier
