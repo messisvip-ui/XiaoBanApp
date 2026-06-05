@@ -101,11 +101,36 @@ fun DataManageScreen(
             }
 
             OutlinedButton(
-                onClick = {},
-                enabled = false,
+                onClick = viewModel::exportLocalRecords,
+                enabled = !uiState.isExporting,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("导出数据（后续开放）")
+                Text(if (uiState.isExporting) "导出中..." else "导出本地记录")
+            }
+
+            uiState.lastExportPath?.let { path ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "最近导出文件",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = path,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+                }
             }
 
             OutlinedButton(
