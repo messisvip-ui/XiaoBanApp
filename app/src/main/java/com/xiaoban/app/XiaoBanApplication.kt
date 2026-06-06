@@ -15,7 +15,7 @@ import javax.inject.Inject
  * - @HiltAndroidApp 触发 Hilt 代码生成
  * - 在 onCreate 中初始化通知渠道
  * - 配置 WorkManager 使用 HiltWorkerFactory
- * - 注册宠物关怀定期提醒
+ * - 恢复宠物关怀闹钟式提醒
  */
 @HiltAndroidApp
 class XiaoBanApplication : Application(), Configuration.Provider {
@@ -52,7 +52,7 @@ class XiaoBanApplication : Application(), Configuration.Provider {
         val reminderChannel = NotificationChannel(
             CHANNEL_PET_REMINDER,
             "宠物提醒",
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "小伙伴的喝水、运动、休息等提醒通知"
             enableVibration(true)
@@ -72,10 +72,10 @@ class XiaoBanApplication : Application(), Configuration.Provider {
     }
 
     companion object {
-        const val CHANNEL_PET_REMINDER = "pet_reminder"
+        const val CHANNEL_PET_REMINDER = "pet_reminder_alarm"
         const val CHANNEL_CHAT_SYNC = "chat_sync"
 
-        /** 定期提醒间隔（分钟），WorkManager 最小周期为 15 分钟 */
+        /** 旧版 WorkManager 提醒间隔，仅用于兼容取消历史任务 */
         const val REPEAT_INTERVAL_MINUTES = 50L
     }
 }
