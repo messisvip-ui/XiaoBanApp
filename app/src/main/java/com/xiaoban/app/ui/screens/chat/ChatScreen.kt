@@ -56,6 +56,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.xiaoban.app.domain.model.ChatMessageInfo
 import com.xiaoban.app.ui.components.NoChatEmptyState
+import com.xiaoban.app.ui.components.PetAvatar
 import com.xiaoban.app.ui.components.PetBubble
 import com.xiaoban.app.ui.components.TopicChipsSingleSelect
 import com.xiaoban.app.ui.components.TypingIndicator
@@ -189,18 +190,23 @@ fun ChatScreen(
                     ) { message ->
                         ChatMessageRow(
                             message = message,
-                            petName = uiState.petName
+                            petName = uiState.petName,
+                            petSpecies = uiState.petSpecies
                         )
                     }
 
                     if (uiState.isStreaming) {
                         item(key = "streaming") {
                             if (uiState.streamingText.isBlank()) {
-                                TypingIndicator(petName = uiState.petName)
+                                TypingIndicator(
+                                    petName = uiState.petName,
+                                    petSpecies = uiState.petSpecies
+                                )
                             } else {
                                 PetBubble(
                                     message = uiState.streamingText,
-                                    petName = uiState.petName
+                                    petName = uiState.petName,
+                                    petSpecies = uiState.petSpecies
                                 )
                             }
                         }
@@ -267,18 +273,12 @@ private fun ChatTopBar(
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = getPetEmoji(petSpecies),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
+                PetAvatar(
+                    species = petSpecies,
+                    name = petName,
+                    modifier = Modifier.size(40.dp),
+                    backgroundColor = MaterialTheme.colorScheme.primaryContainer
+                )
 
                 Column(
                     modifier = Modifier
@@ -380,7 +380,8 @@ private fun ChatInputBar(
 @Composable
 private fun ChatMessageRow(
     message: ChatMessageInfo,
-    petName: String
+    petName: String,
+    petSpecies: String
 ) {
     val time = remember(message.timestamp) {
         SimpleDateFormat("HH:mm", Locale.CHINA).format(Date(message.timestamp))
@@ -395,17 +396,8 @@ private fun ChatMessageRow(
         PetBubble(
             message = message.content,
             petName = petName,
+            petSpecies = petSpecies,
             time = time
         )
     }
-}
-
-private fun getPetEmoji(species: String): String = when (species) {
-    "cat" -> "🐱"
-    "dog" -> "🐶"
-    "rabbit" -> "🐰"
-    "hamster" -> "🐹"
-    "cactus" -> "🌵"
-    "plant" -> "🌿"
-    else -> "🐾"
 }

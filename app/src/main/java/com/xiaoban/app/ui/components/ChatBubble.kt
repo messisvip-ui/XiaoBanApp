@@ -129,6 +129,7 @@ fun PetBubble(
     message: String,
     modifier: Modifier = Modifier,
     petAvatarUrl: String? = null,
+    petSpecies: String = "cat",
     petName: String = "小橘",
     time: String? = null,
     maxWidth: Dp = 280.dp
@@ -157,10 +158,11 @@ fun PetBubble(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                // 默认宠物表情
-                Text(
-                    text = "\uD83D\uDC31", // 猫 emoji
-                    fontSize = 20.sp
+                PetAvatar(
+                    species = petSpecies,
+                    name = petName,
+                    modifier = Modifier.size(36.dp),
+                    backgroundColor = PetBubbleCream
                 )
             }
         }
@@ -228,6 +230,7 @@ fun PetBubble(
 fun TypingIndicator(
     modifier: Modifier = Modifier,
     petName: String = "小橘",
+    petSpecies: String = "cat",
     petAvatarUrl: String? = null
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "typing")
@@ -285,9 +288,11 @@ fun TypingIndicator(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Text(
-                    text = "\uD83D\uDC31",
-                    fontSize = 20.sp
+                PetAvatar(
+                    species = petSpecies,
+                    name = petName,
+                    modifier = Modifier.size(36.dp),
+                    backgroundColor = PetBubbleCream
                 )
             }
         }
@@ -357,6 +362,7 @@ fun OfflineMessageBubble(
     message: String,
     modifier: Modifier = Modifier,
     petName: String = "小橘",
+    petSpecies: String = "cat",
     time: String? = null,
     maxWidth: Dp = 280.dp
 ) {
@@ -374,9 +380,11 @@ fun OfflineMessageBubble(
                 .background(OfflineBgColor),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "\uD83D\uDC31",
-                fontSize = 20.sp
+            PetAvatar(
+                species = petSpecies,
+                name = petName,
+                modifier = Modifier.size(36.dp),
+                backgroundColor = OfflineBgColor
             )
         }
 

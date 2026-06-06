@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.xiaoban.app.R
+import com.xiaoban.app.ui.components.petDrawableRes
 
 /**
  * 宠物主页 Screen
@@ -133,17 +133,16 @@ private data class PetOption(
     val species: String,
     val name: String,
     val description: String,
-    val drawableName: String,
     val enabled: Boolean
 )
 
 private val petOptions = listOf(
-    PetOption("cat", "橘子", "暖萌治愈型\n温柔撒娇，甜到心坎", "pet_cat_juzi", true),
-    PetOption("dog", "豆豆", "元气满满型\n阳光开朗，活力十足", "pet_dog_doudou", true),
-    PetOption("plant", "叶叶", "老成智慧型\n从容淡定，句句在理", "pet_plant_yeye", true),
-    PetOption("rabbit", "团团", "温柔倾听型", "pet_rabbit_tuantuan", false),
-    PetOption("hamster", "球球", "好奇忙碌型", "pet_hamster_qiuqiu", false),
-    PetOption("cactus", "刺刺", "傲娇毒舌型", "pet_cactus_cici", false)
+    PetOption("cat", "橘子", "暖萌治愈型\n温柔撒娇，甜到心坎", true),
+    PetOption("dog", "豆豆", "元气满满型\n阳光开朗，活力十足", true),
+    PetOption("plant", "叶叶", "老成智慧型\n从容淡定，句句在理", true),
+    PetOption("rabbit", "团团", "温柔倾听型\n轻声陪伴，擅长接住情绪", true),
+    PetOption("hamster", "球球", "好奇忙碌型\n灵动活泼，陪你一点点行动", true),
+    PetOption("cactus", "刺刺", "傲娇守护型\n嘴硬心软，提醒你别硬撑", true)
 )
 
 @Composable
@@ -221,6 +220,9 @@ private fun AdoptPetScreen(viewModel: PetHomeViewModel) {
                             "cat" -> "warm_cute"
                             "dog" -> "energetic"
                             "plant" -> "wise"
+                            "rabbit" -> "gentle_listener"
+                            "hamster" -> "curious_busy"
+                            "cactus" -> "tsundere_guard"
                             else -> "warm_cute"
                         }
                         viewModel.adoptPet(species, petName.ifBlank { "小伙伴" }, personality)
@@ -283,7 +285,7 @@ private fun PetOptionCard(
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(id = getPetDrawableRes(option.species)),
+                    painter = painterResource(id = petDrawableRes(option.species)),
                     contentDescription = option.name,
                     modifier = Modifier.size(52.dp),
                     contentScale = ContentScale.Fit
@@ -331,16 +333,6 @@ private fun viewModel_getSpeciesName(species: String): String = when (species) {
     "cactus" -> "小仙人掌"
     "plant" -> "小绿萝"
     else -> species
-}
-
-private fun getPetDrawableRes(species: String): Int = when (species) {
-    "cat" -> R.drawable.pet_cat_juzi
-    "dog" -> R.drawable.pet_dog_doudou
-    "rabbit" -> R.drawable.pet_rabbit_tuantuan
-    "hamster" -> R.drawable.pet_hamster_qiuqiu
-    "cactus" -> R.drawable.pet_cactus_cici
-    "plant" -> R.drawable.pet_plant_yeye
-    else -> R.drawable.pet_cat_juzi
 }
 
 // =============================================================================
@@ -408,7 +400,7 @@ private fun PetDisplayScreen(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(id = getPetDrawableRes(pet.species)),
+                painter = painterResource(id = petDrawableRes(pet.species)),
                 contentDescription = pet.name,
                 modifier = Modifier.size(184.dp),
                 contentScale = ContentScale.Fit
