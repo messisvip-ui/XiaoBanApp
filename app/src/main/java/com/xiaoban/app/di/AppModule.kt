@@ -62,12 +62,12 @@ object AppModule {
     /**
      * 提供模型名称
      *
-     * 从 SharedPreferences 读取，默认为 deepseek-chat。
+     * 从 SharedPreferences 读取，默认为 deepseek-v4-flash。
      */
     @Provides
     @Singleton
     @Named("model_name")
     fun provideModelName(prefs: SharedPreferences): String {
-        return prefs.getString("model_name", "deepseek-chat") ?: "deepseek-chat"
+        return prefs.getString("model_name", "deepseek-v4-flash") ?: "deepseek-v4-flash"
     }
 }

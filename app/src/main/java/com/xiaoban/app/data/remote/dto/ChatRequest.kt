@@ -8,7 +8,7 @@ import com.google.gson.annotations.SerializedName
  * 用于向大模型 API 发送对话请求，兼容 OpenAI / DeepSeek 等标准格式。
  * 摘要生成、记忆提取等功能通过不同的 System Prompt 复用此请求体。
  *
- * @property model 使用的模型名称，如 "deepseek-chat"、"gpt-4o" 等
+ * @property model 使用的模型名称，如 "deepseek-v4-flash"、"gpt-4o" 等
  * @property messages 对话消息列表，包含 system / user / assistant 角色消息
  * @property temperature 采样温度，控制输出的随机性，范围 0~2，越低越确定性
  * @property maxTokens 单次回复最大 token 数，为 null 时使用模型默认值

@@ -235,7 +235,7 @@ class AISettingsViewModel @Inject constructor(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://api.deepseek.com/"
-        const val DEFAULT_MODEL_NAME = "deepseek-chat"
+        const val DEFAULT_MODEL_NAME = "deepseek-v4-flash"
         private const val MIN_API_KEY_LENGTH = 12
         private const val MODEL_FETCH_DEBOUNCE_MS = 900L
     }

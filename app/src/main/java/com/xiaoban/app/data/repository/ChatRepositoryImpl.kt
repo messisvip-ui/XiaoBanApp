@@ -53,7 +53,7 @@ class ChatRepositoryImpl @Inject constructor(
         private const val TAG = "ChatRepository"
 
         /** AI 对话默认使用的模型名称 */
-        private const val DEFAULT_MODEL_NAME = "deepseek-chat"
+        private const val DEFAULT_MODEL_NAME = "deepseek-v4-flash"
 
         /**
          * 宠物人格设定的 System Prompt

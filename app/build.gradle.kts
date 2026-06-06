@@ -31,7 +31,7 @@ android {
 
         // 构建配置字段（BuildConfig）
         buildConfigField("String", "API_BASE_URL", "\"https://api.deepseek.com/\"")
-        buildConfigField("String", "DEFAULT_MODEL", "\"deepseek-chat\"")
+        buildConfigField("String", "DEFAULT_MODEL", "\"deepseek-v4-flash\"")
         buildConfigField("Boolean", "ENABLE_LOG", "true")
     }
 

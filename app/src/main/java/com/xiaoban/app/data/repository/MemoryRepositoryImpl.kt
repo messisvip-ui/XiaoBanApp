@@ -53,7 +53,7 @@ class MemoryRepositoryImpl @Inject constructor(
         private const val TAG = "MemoryRepository"
 
         /** AI 记忆提取和摘要使用的模型名称 */
-        private const val MODEL_NAME = "deepseek-chat"
+        private const val MODEL_NAME = "deepseek-v4-flash"
 
         /** 记忆提取时对话文本作为单条消息发送 */
         private const val MEMORY_EXTRACT_MAX_TOKENS = 500

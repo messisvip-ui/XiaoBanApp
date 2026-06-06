@@ -269,7 +269,7 @@ def trim_to_budget(prompt: str, max_tokens: int = 2000) -> str:
 
 ```json
 {
-  "model": "deepseek-chat",
+  "model": "deepseek-v4-flash",
   "messages": [
     {
       "role": "system",
