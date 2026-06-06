@@ -93,6 +93,8 @@ class LocalDataExporter @Inject constructor(
             .put("apiKeyConfigured", prefs.getString("api_key", "").orEmpty().isNotBlank())
             .put("baseUrl", prefs.getString("base_url", "https://api.deepseek.com/"))
             .put("modelName", prefs.getString("model_name", "deepseek-chat"))
+            .put("modelSupportsImage", prefs.getBoolean("model_supports_image", false))
+            .put("modelSupportsAudio", prefs.getBoolean("model_supports_audio", false))
             .put("petReminderEnabled", prefs.getBoolean("pet_reminder_enabled", true))
     }
 
