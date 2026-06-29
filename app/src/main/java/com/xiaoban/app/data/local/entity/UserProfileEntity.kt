@@ -43,6 +43,10 @@ data class UserProfileEntity(
     @ColumnInfo(name = "personality_type")
     val personalityType: String? = null,
 
+    /** MBTI人格类型：INTJ/INTP/ENTJ/ENTP等16种 */
+    @ColumnInfo(name = "mbti_type")
+    val mbtiType: String? = null,
+
     /** 喜欢的沟通方式：直接建议/先倾听再建议/纯倾听 */
     @ColumnInfo(name = "preferred_communication")
     val preferredCommunication: String? = null,
@@ -50,6 +54,26 @@ data class UserProfileEntity(
     /** 头像本地路径 */
     @ColumnInfo(name = "avatar_uri")
     val avatarUri: String? = null,
+
+    /** 生日（格式 "MM-dd"） */
+    @ColumnInfo(name = "birthday")
+    val birthday: String? = null,
+
+    /** 居住地 */
+    @ColumnInfo(name = "location")
+    val location: String? = null,
+
+    /** 民族 */
+    @ColumnInfo(name = "ethnicity")
+    val ethnicity: String? = null,
+
+    /** 纪念日日期（格式 "MM-dd"） */
+    @ColumnInfo(name = "anniversary_date")
+    val anniversaryDate: String? = null,
+
+    /** 纪念日名称 */
+    @ColumnInfo(name = "anniversary_name")
+    val anniversaryName: String? = null,
 
     /** 创建时间戳（毫秒） */
     @ColumnInfo(name = "created_at")

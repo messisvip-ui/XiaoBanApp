@@ -12,6 +12,7 @@ import com.xiaoban.app.remote.AiApiService
 import com.xiaoban.app.remote.dto.ChatRequest
 import com.xiaoban.app.remote.dto.Message
 import com.xiaoban.app.remote.dto.Role
+import com.xiaoban.app.remote.dto.ErrorResponse
 import com.xiaoban.app.remote.dto.StreamChunk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -83,6 +84,39 @@ class ChatRepositoryImpl @Inject constructor(
 
         /** SSE 流结束标记 */
         private const val SSE_DONE_MARKER = "[DONE]"
+
+        /** 上下文窗口保护比例：当估算 tokens 超过此比例时触发裁剪 */
+        private const val CONTEXT_WINDOW_THRESHOLD = 0.7
+
+        /** 各模型的上下文窗口上限（tokens），用于 token 裁剪判断 */
+        private val MODEL_TOKEN_LIMITS = mapOf(
+            "deepseek-v4-flash" to 65_536,
+            "deepseek-v4-pro"  to 65_536,
+            "deepseek-chat"    to 65_536,
+            "gpt-4o"           to 128_000,
+            "gpt-4o-mini"      to 128_000,
+            "gpt-4-turbo"      to 128_000,
+            "gpt-3.5-turbo"    to 16_385
+        )
+
+        /**
+         * 快速估算文本的 token 数量（粗略近似：中文 ~1.5 字符/token，英文 ~4 字符/token）
+         * 用于上下文窗口保护，非精确计数。
+         */
+        fun estimateTokenCount(text: String): Int {
+            if (text.isEmpty()) return 0
+            var chineseChars = 0
+            var otherChars = 0
+            for (c in text) {
+                if (c in '\u4e00'..'\u9fff' || c in '\u3000'..'\u303f' || c in '\uff00'..'\uffef') {
+                    chineseChars++
+                } else if (!c.isWhitespace()) {
+                    otherChars++
+                }
+            }
+            // 中文字符约 1.5 个/token，其他约 4 字符/token
+            return ((chineseChars / 1.5) + (otherChars / 4.0)).toInt().coerceAtLeast(1)
+        }
     }
 
     // ========================================================================
@@ -144,16 +178,42 @@ class ChatRepositoryImpl @Inject constructor(
         // ---- Step 2: 加载历史消息（用于构建 AI 上下文） ----
         val historyEntities = chatMessageDao.getRecentMessages(conversationId, HISTORY_LIMIT)
         // getRecentMessages 返回时间倒序，需要反转为正序
-        val historyMessages = historyEntities
+        var allHistoryMessages = historyEntities
             .reversed()
             .map { Message(role = it.role, content = it.content) }
+            .toMutableList()
+
+        // ---- Step 2.5: Token 预算检查与自动裁剪 ----
+        val effectiveSystemPrompt = systemPrompt ?: SYSTEM_PROMPT
+        val modelLimit = MODEL_TOKEN_LIMITS[currentModelName()] ?: 65_536
+        val budget = (modelLimit * CONTEXT_WINDOW_THRESHOLD).toInt()
+
+        // 固定开销：system prompt + 当前用户消息
+        val fixedTokens = estimateTokenCount(effectiveSystemPrompt) + estimateTokenCount(content)
+        // 为 AI 回复预留 20% 预算
+        val availableForHistory = budget - fixedTokens - (budget * 0.2).toInt()
+
+        var historyTokens = allHistoryMessages.sumOf { estimateTokenCount(it.content) }
+        // 如果历史消息超出预算，从最旧的消息开始裁剪
+        while (historyTokens > availableForHistory.coerceAtLeast(200) && allHistoryMessages.size > 2) {
+            val removed = allHistoryMessages.removeAt(0)
+            historyTokens -= estimateTokenCount(removed.content)
+        }
+
+        if (historyTokens > availableForHistory.coerceAtLeast(200)) {
+            // 极端情况：只保留最近2条消息
+            while (allHistoryMessages.size > 2) {
+                val removed = allHistoryMessages.removeAt(0)
+                historyTokens -= estimateTokenCount(removed.content)
+            }
+        }
 
         // ---- Step 3: 构建 AI 请求（流式） ----
         val request = ChatRequest.buildChat(
             model = currentModelName(),
             systemPrompt = systemPrompt ?: SYSTEM_PROMPT,
             userMessage = content,
-            history = if (historyMessages.isNotEmpty()) historyMessages.dropLast(1) else emptyList(), // 排除刚插入的用户消息（已在 userMessage 中）
+            history = if (allHistoryMessages.isNotEmpty()) allHistoryMessages.dropLast(1) else emptyList(), // 排除刚插入的用户消息（已在 userMessage 中）
             stream = true
         )
 
@@ -162,9 +222,13 @@ class ChatRepositoryImpl @Inject constructor(
             val response: Response<ResponseBody> = aiApiService.chatCompletionStream(request)
 
             if (!response.isSuccessful) {
-                // API 返回非成功状态码
-                val fallback = "抱歉，我现在有点累了，稍后再聊好吗？(错误码: ${response.code()})"
-                insertAssistantMessage(conversationId, fallback, null)
+                // API返回非成功状态码 - 尝试解析错误详情
+                val errorBody = response.errorBody()?.string()
+                val errorMsg = try {
+                    errorBody?.let { gson.fromJson(it, ErrorResponse::class.java)?.error?.userFriendlyMessage() }
+                } catch (_: Exception) { null }
+                val fallback = errorMsg ?: "唔…我好像连接不上服务器了…等网络恢复再试试我呀 (${response.code()})"
+                insertAssistantMessage(conversationId, fallback, null, isError = true)
                 emit(ChatResult(
                     chunk = null,
                     isComplete = true,
@@ -175,8 +239,8 @@ class ChatRepositoryImpl @Inject constructor(
 
             val body = response.body()
             if (body == null) {
-                val fallback = "抱歉，我好像走神了，能再说一遍吗？"
-                insertAssistantMessage(conversationId, fallback, null)
+                val fallback = "哎？我刚才好像走神了…你再说一遍好不好？"
+                insertAssistantMessage(conversationId, fallback, null, isError = true)
                 emit(ChatResult(
                     chunk = null,
                     isComplete = true,
@@ -239,13 +303,13 @@ class ChatRepositoryImpl @Inject constructor(
             emit(ChatResult(
                 chunk = null,
                 isComplete = true,
-                fullContent = fullContent.ifEmpty { "抱歉，我刚才没听清楚，能再说一遍吗？" }
+                fullContent = fullContent.ifEmpty { "唔…我刚才好像没听清，你再说一遍嘛~" }
             ))
 
         } catch (e: SocketTimeoutException) {
             Log.e(TAG, "API 请求超时", e)
-            val fallback = "抱歉，我思考的时间太长了，能再说一遍吗？"
-            insertAssistantMessage(conversationId, fallback, null)
+            val fallback = "我想了好久还是没想出来…要不咱们换个话题试试？"
+            insertAssistantMessage(conversationId, fallback, null, isError = true)
             emit(ChatResult(
                 chunk = null,
                 isComplete = true,
@@ -253,8 +317,8 @@ class ChatRepositoryImpl @Inject constructor(
             ))
         } catch (e: Exception) {
             Log.e(TAG, "对话请求失败", e)
-            val fallback = "抱歉，我好像出了点小问题，请稍后再试试。"
-            insertAssistantMessage(conversationId, fallback, null)
+            val fallback = "哎呀，我好像卡住了…等网络好一点再找我聊天吧~"
+            insertAssistantMessage(conversationId, fallback, null, isError = true)
             emit(ChatResult(
                 chunk = null,
                 isComplete = true,
@@ -374,13 +438,18 @@ class ChatRepositoryImpl @Inject constructor(
         chatMessageDao.deleteMessagesByConversation(conversationId)
     }
 
+    override suspend fun deleteMessage(messageId: String) {
+        chatMessageDao.deleteMessage(messageId)
+    }
+
     /**
      * 保存一条助手消息。
      */
     private suspend fun insertAssistantMessage(
         conversationId: String,
         content: String,
-        tokenCount: Int?
+        tokenCount: Int?,
+        isError: Boolean = false
     ) {
         val aiMessageEntity = ChatMessageEntity(
             messageId = UUID.randomUUID().toString(),
@@ -392,7 +461,8 @@ class ChatRepositoryImpl @Inject constructor(
             isOfflineDraft = false,
             offlineWriteTime = null,
             isFavorite = false,
-            summaryId = null
+            summaryId = null,
+            isError = isError
         )
         chatMessageDao.insertMessage(aiMessageEntity)
     }
@@ -414,7 +484,8 @@ class ChatRepositoryImpl @Inject constructor(
         isOfflineDraft = isOfflineDraft,
         offlineWriteTime = offlineWriteTime,
         isFavorite = isFavorite,
-        summaryId = summaryId
+        summaryId = summaryId,
+        isError = isError
     )
 
     /**
@@ -430,6 +501,7 @@ class ChatRepositoryImpl @Inject constructor(
         isOfflineDraft = isOfflineDraft,
         offlineWriteTime = offlineWriteTime,
         isFavorite = isFavorite,
-        summaryId = summaryId
+        summaryId = summaryId,
+        isError = isError
     )
 }

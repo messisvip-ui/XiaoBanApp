@@ -80,4 +80,10 @@ interface PetAccessoryDao {
      */
     @Query("SELECT * FROM pet_accessory ORDER BY pet_species ASC, type ASC, required_level ASC")
     suspend fun getAllAccessories(): List<PetAccessoryEntity>
+
+    /**
+     * 响应式获取所有装饰物，用于跟随宠物等级/装备状态刷新商店 UI。
+     */
+    @Query("SELECT * FROM pet_accessory ORDER BY required_level ASC, required_affinity ASC")
+    fun observeAllAccessories(): Flow<List<PetAccessoryEntity>>
 }

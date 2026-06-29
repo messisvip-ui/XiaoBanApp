@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.xiaoban.app.MainActivity
+import com.xiaoban.app.R
 import com.xiaoban.app.XiaoBanApplication
 
 /**
@@ -55,7 +56,7 @@ class PetReminderReceiver : BroadcastReceiver() {
         )
 
         val notification = NotificationCompat.Builder(context, XiaoBanApplication.CHANNEL_PET_REMINDER)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_paw)
             .setContentTitle("小伴提醒你：$label")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

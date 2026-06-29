@@ -3,10 +3,13 @@ package com.xiaoban.app.ui.screens.chat
 import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xiaoban.app.data.prompt.MbtiPetMatcher
 import com.xiaoban.app.data.prompt.PromptAssembler
+import com.xiaoban.app.domain.model.PetPersonalityVector
 import com.xiaoban.app.domain.model.ChatMessageInfo
 import com.xiaoban.app.domain.model.ChatResult
 import com.xiaoban.app.domain.repository.IChatRepository
+import com.xiaoban.app.domain.repository.IMemoryRepository
 import com.xiaoban.app.domain.repository.IPetRepository
 import com.xiaoban.app.domain.repository.IUserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -33,6 +37,7 @@ class ChatViewModel @Inject constructor(
     private val chatRepository: IChatRepository,
     private val petRepository: IPetRepository,
     private val userRepository: IUserRepository,
+    private val memoryRepository: IMemoryRepository,
     private val promptAssembler: PromptAssembler,
     private val prefs: SharedPreferences
 ) : ViewModel() {
@@ -59,6 +64,8 @@ class ChatViewModel @Inject constructor(
      */
     private var currentConversationId: String = "default_conversation"
     private var messagesJob: Job? = null
+    private var petInfoJob: Job? = null
+    private var sendJob: Job? = null
 
     init {
         loadPetInfo()
@@ -70,12 +77,13 @@ class ChatViewModel @Inject constructor(
     // ========================================================================
 
     private fun loadPetInfo() {
+        petInfoJob?.cancel()
+        petInfoJob =
         viewModelScope.launch {
-            val pet = petRepository.getPet().first()
-            if (pet != null) {
+            petRepository.getPet().collect { pet ->
                 _uiState.value = _uiState.value.copy(
-                    petName = pet.name,
-                    petSpecies = pet.species
+                    petName = pet?.name ?: "小伙伴",
+                    petSpecies = pet?.species ?: "cat"
                 )
             }
         }
@@ -99,6 +107,18 @@ class ChatViewModel @Inject constructor(
      *
      * @param content 用户输入的消息内容
      */
+    /**
+     * 取消当前的流式输出
+     */
+    fun cancelStreaming() {
+        sendJob?.cancel()
+        sendJob = null
+        _uiState.value = _uiState.value.copy(
+            isStreaming = false,
+            streamingText = ""
+        )
+    }
+
     fun sendMessage(content: String) {
         if (content.isBlank()) return
         if (_uiState.value.isStreaming) return // 防止重复发送
@@ -110,7 +130,7 @@ class ChatViewModel @Inject constructor(
             return
         }
 
-        viewModelScope.launch {
+        sendJob = viewModelScope.launch {
             // 开始流式输出
             _uiState.value = _uiState.value.copy(
                 isStreaming = true,
@@ -139,14 +159,24 @@ class ChatViewModel @Inject constructor(
                             isStreaming = false,
                             streamingText = ""
                         )
+                        // 对话完成后触发记忆提取
+                        extractMemoryIfNeeded()
+                        sendJob = null
                     }
                 }
+            } catch (_: CancellationException) {
+                _uiState.value = _uiState.value.copy(
+                    isStreaming = false,
+                    streamingText = ""
+                )
+                sendJob = null
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isStreaming = false,
                     streamingText = "",
                     error = "发送失败: ${e.message}"
                 )
+                sendJob = null
             }
         }
     }
@@ -183,6 +213,18 @@ class ChatViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(error = null)
     }
 
+    fun retryLastMessage() {
+        val msgs = _uiState.value.messages
+        if (msgs.isEmpty()) return
+        val lastUser = msgs.findLast { it.role == "user" } ?: return
+        val lastError = msgs.findLast { it.isError } ?: return
+
+        viewModelScope.launch {
+            chatRepository.deleteMessage(lastError.messageId)
+        }
+        sendMessage(lastUser.content)
+    }
+
     /**
      * 刷新 AI 设置状态。
      */
@@ -203,14 +245,70 @@ class ChatViewModel @Inject constructor(
         loadMessages()
     }
 
+    /**
+     * 当对话消息积累到一定数量后，触发记忆提取和对话摘要生成
+     */
+    private suspend fun extractMemoryIfNeeded() {
+        try {
+            val messages = chatRepository.getRecentMessages(currentConversationId, 50)
+            if (messages.size < 10) return // 消息不足10条时不触发
+
+            val userId = "default_user"
+            // 提取关键记忆
+            val conversationText = messages.joinToString("\n") { msg ->
+                "${msg.role}: ${msg.content}"
+            }
+            memoryRepository.extractAndSaveMemory(conversationText, userId)
+
+            // 生成对话摘要
+            if (messages.size >= 20) {
+                memoryRepository.generateSummary(currentConversationId, messages)
+            }
+        } catch (e: Exception) {
+            // 记忆提取失败不影响正常对话，静默处理
+            android.util.Log.w("ChatViewModel", "Memory extraction failed: ${e.message}")
+        }
+    }
+
     private fun hasApiKey(): Boolean {
         return prefs.getString("api_key", "").orEmpty().trim().isNotBlank()
     }
 
     private suspend fun buildSystemPrompt(): String {
         val pet = petRepository.getPet().first()
+        val profile = userRepository.getUserProfile().first()
+        val mbtiType = profile?.mbtiType
         return if (pet != null) {
-            promptAssembler.assemble(pet)
+            // 获取人格向量
+            val personalityVector = if (mbtiType != null) {
+                MbtiPetMatcher.match(mbtiType).personalityVector
+            } else null
+
+            // 加载长期记忆（最重要的5条）
+            val userId = "default_user"
+            val memories = try {
+                memoryRepository.getRelevantMemories(userId, limit = 5)
+            } catch (e: Exception) {
+                emptyList()
+            }
+
+            // 加载最近对话摘要（最近5段）
+            val summaries = try {
+                memoryRepository.getRecentSummaries(limit = 5)
+            } catch (e: Exception) {
+                emptyList()
+            }
+
+            val compatibilityProfile = mbtiType?.let { MbtiPetMatcher.match(it) }
+            promptAssembler.assembleFull(
+                pet = pet,
+                mbtiType = mbtiType,
+                personalityVector = personalityVector ?: PetPersonalityVector(),
+                memories = memories,
+                summaries = summaries,
+                petProfile = compatibilityProfile,
+                userProfile = profile
+            )
         } else {
             """
                 你是“小伴”，一位温暖、耐心的教师心理支持伙伴。

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Log
 import androidx.work.WorkManager
 import com.xiaoban.app.MainActivity
@@ -129,10 +130,19 @@ class PetReminderScheduler @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        alarmManager.setAlarmClock(
-            AlarmManager.AlarmClockInfo(triggerAt, showIntent),
-            pendingIntent
-        )
+        try {
+            if (canScheduleExactAlarm(alarmManager)) {
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAt, showIntent),
+                    pendingIntent
+                )
+            } else {
+                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "缺少精确闹钟权限，已降级为普通提醒", e)
+            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+        }
 
         prefs.edit()
             .putLong(KEY_NEXT_REMINDER_AT, triggerAt)
@@ -201,6 +211,10 @@ class PetReminderScheduler @Inject constructor(
 
     private fun cancelLegacyWork() {
         WorkManager.getInstance(context).cancelUniqueWork(PetReminderWorker.WORK_NAME)
+    }
+
+    private fun canScheduleExactAlarm(alarmManager: AlarmManager): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
     }
 
     private fun Int.floorMod(modulus: Int): Int {

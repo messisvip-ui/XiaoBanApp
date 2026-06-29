@@ -56,6 +56,14 @@ data class MoodEntryEntity(
     @ColumnInfo(name = "note")
     val note: String? = null,
 
+    /** AI生成的诗词 */
+    @ColumnInfo(name = "poem_text")
+    val poemText: String? = null,
+
+    /** AI生成的共情语 */
+    @ColumnInfo(name = "empathy_text")
+    val empathyText: String? = null,
+
     /** 记录创建时间戳（毫秒） */
     @ColumnInfo(name = "created_at")
     val createdAt: Long

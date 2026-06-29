@@ -25,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -137,12 +139,31 @@ fun ChatScreen(
             )
         },
         bottomBar = {
-            ChatInputBar(
-                value = draft,
-                onValueChange = { draft = it },
-                enabled = !uiState.isStreaming,
-                onSend = { sendCurrentDraft() }
-            )
+            Column {
+                if (uiState.isStreaming) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Button(
+                            onClick = { viewModel.cancelStreaming() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        ) {
+                            Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("停止回复")
+                        }
+                    }
+                }
+                ChatInputBar(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    enabled = !uiState.isStreaming,
+                    onSend = { sendCurrentDraft() }
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -191,7 +212,8 @@ fun ChatScreen(
                         ChatMessageRow(
                             message = message,
                             petName = uiState.petName,
-                            petSpecies = uiState.petSpecies
+                            petSpecies = uiState.petSpecies,
+                            onRetryMessage = { viewModel.retryLastMessage() }
                         )
                     }
 
@@ -379,6 +401,7 @@ private fun ChatInputBar(
 
 @Composable
 private fun ChatMessageRow(
+    onRetryMessage: () -> Unit = {},
     message: ChatMessageInfo,
     petName: String,
     petSpecies: String
@@ -397,7 +420,9 @@ private fun ChatMessageRow(
             message = message.content,
             petName = petName,
             petSpecies = petSpecies,
-            time = time
+            time = time,
+            isError = message.isError,
+            onRetry = if (message.isError) onRetryMessage else null
         )
     }
 }

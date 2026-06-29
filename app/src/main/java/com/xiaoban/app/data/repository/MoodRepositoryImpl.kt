@@ -150,6 +150,8 @@ class MoodRepositoryImpl @Inject constructor(
             ?.filter { it.isNotEmpty() }
             ?: emptyList(),
         note = note,
+        poemText = poemText,
+        empathyText = empathyText,
         createdAt = createdAt
     )
 
@@ -166,6 +168,8 @@ class MoodRepositoryImpl @Inject constructor(
         moodLabel = moodLabel,
         triggers = triggers.joinToString(TRIGGER_SEPARATOR),
         note = note,
+        poemText = poemText,
+        empathyText = empathyText,
         createdAt = createdAt
     )
 }

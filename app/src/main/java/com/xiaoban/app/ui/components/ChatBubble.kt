@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -132,7 +136,9 @@ fun PetBubble(
     petSpecies: String = "cat",
     petName: String = "小橘",
     time: String? = null,
-    maxWidth: Dp = 280.dp
+    maxWidth: Dp = 280.dp,
+    isError: Boolean = false,
+    onRetry: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier
@@ -191,7 +197,7 @@ fun PetBubble(
                             bottomEnd = 18.dp
                         )
                     )
-                    .background(PetBubbleCream)
+                    .background(if (isError) PetBubbleCream.copy(alpha = 0.6f) else PetBubbleCream)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(
@@ -212,6 +218,32 @@ fun PetBubble(
                     modifier = Modifier.padding(start = 4.dp)
                 )
             }
+
+            // 错误重试按钮
+            if (isError && onRetry != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onRetry() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "重发",
+                        tint = WarmOrange,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "点此重发",
+                        fontSize = 12.sp,
+                        color = WarmOrange
+                    )
+                }
+            }
+
         }
     }
 }
@@ -462,6 +494,7 @@ fun OfflineMessageBubble(
                     modifier = Modifier.padding(start = 4.dp)
                 )
             }
+
         }
     }
 }

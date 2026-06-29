@@ -10,6 +10,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.xiaoban.app.MainActivity
+import com.xiaoban.app.R
 import com.xiaoban.app.XiaoBanApplication
 import com.xiaoban.app.domain.repository.IPetRepository
 import dagger.assisted.Assisted
@@ -112,7 +113,7 @@ class PetReminderWorker @AssistedInject constructor(
         )
 
         val notification = NotificationCompat.Builder(context, XiaoBanApplication.CHANNEL_PET_REMINDER)
-            .setSmallIcon(android.R.drawable.ic_dialog_info) // TODO: 替换为自定义图标
+            .setSmallIcon(R.drawable.ic_notification_paw)
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

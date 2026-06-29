@@ -12,9 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
 import androidx.navigation.NavBackStackEntry
@@ -24,13 +29,29 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.xiaoban.app.ui.screens.chat.ChatListScreen
 import com.xiaoban.app.ui.screens.chat.ChatScreen
+import com.xiaoban.app.ui.screens.chat.ChatSettingsScreen
 import com.xiaoban.app.ui.screens.main.MainScreen
 import com.xiaoban.app.ui.screens.mood.MoodCalendarScreen
+import com.xiaoban.app.ui.screens.mood.MoodTrendScreen
+import com.xiaoban.app.ui.screens.mbti.MbtiTestScreen
+import com.xiaoban.app.ui.screens.onboarding.OnboardingScreen
+import com.xiaoban.app.ui.screens.pet.AccessoryDetailScreen
+import com.xiaoban.app.ui.screens.pet.AchievementScreen
+import com.xiaoban.app.ui.screens.pet.GrowthWallScreen
 import com.xiaoban.app.ui.screens.pet.PetHomeScreen
+import com.xiaoban.app.ui.screens.pet.PetManageScreen
+import com.xiaoban.app.ui.screens.pet.ShopScreen
+import com.xiaoban.app.ui.screens.mood.MoodRecordScreen
+import com.xiaoban.app.ui.screens.profile.ProfileScreen
 import com.xiaoban.app.ui.screens.settings.AISettingsScreen
 import com.xiaoban.app.ui.screens.settings.DataManageScreen
+import com.xiaoban.app.ui.screens.settings.MemoryManageScreen
 import com.xiaoban.app.ui.screens.settings.ReminderSettingsScreen
+import com.xiaoban.app.ui.screens.settings.ThemePickerScreen
+import com.xiaoban.app.ui.theme.ThemeManager
+import com.xiaoban.app.ui.theme.ThemePreferences
 
 /**
  * 应用全局导航图
@@ -84,9 +105,13 @@ fun XiaoBanNavGraph(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
             LaunchedEffect(Unit) {
                 delay(800)
-                navController.navigate(Route.Main.path) {
+                val prefs = ctx.getSharedPreferences("onboarding", android.content.Context.MODE_PRIVATE)
+                val completed = prefs.getBoolean("completed", false)
+                val dest = if (completed) Route.Main.path else Route.Onboarding.path
+                navController.navigate(dest) {
                     popUpTo(Route.Splash.path) { inclusive = true }
                 }
             }
@@ -98,8 +123,65 @@ fun XiaoBanNavGraph(
             enterTransition = { fadeIn(animationSpec = tween(600)) },
             exitTransition = { fadeOut(animationSpec = tween(400)) }
         ) {
-            // TODO: 替换为实际的 OnboardingScreen 组件
-            // OnboardingScreen(navController = navController)
+            val onboardingCtx = androidx.compose.ui.platform.LocalContext.current
+            // 从 MBTI 测试页返回时读取推荐物种
+            val preSelectedSpecies = navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("pre_selected_species")
+                ?.also {
+                    // 消费后清除，避免重复读取
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.remove<String>("pre_selected_species")
+                }
+            val preSelectedName = navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("pre_selected_name")
+                ?.also {
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.remove<String>("pre_selected_name")
+                }
+            OnboardingScreen(
+                preSelectedSpecies = preSelectedSpecies,
+                preSelectedName = preSelectedName,
+                onStartMbti = {
+                    navController.navigate(Route.MbtiTest.path)
+                },
+                onComplete = {
+                    onboardingCtx
+                        .getSharedPreferences("onboarding", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("completed", true).apply()
+                    navController.navigate(Route.Main.path) {
+                        popUpTo(Route.Onboarding.path) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        /** MBTI人格测试页 */
+        composable(route = Route.MbtiTest.path) {
+            val mbtiCtx = LocalContext.current
+            val mbtiPrefs = mbtiCtx.getSharedPreferences("onboarding", android.content.Context.MODE_PRIVATE)
+
+            MbtiTestScreen(
+                onComplete = { compatibilityProfile ->
+                    // 保存推荐物种到 OnboardingScreen 的 savedStateHandle
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("pre_selected_species", compatibilityProfile.species)
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("pre_selected_name", compatibilityProfile.recommendedName)
+                    navController.popBackStack()
+                },
+                onManualSelect = {
+                    navController.popBackStack()
+                },
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         /** 主界面容器（含底部导航栏） */
@@ -117,6 +199,27 @@ fun XiaoBanNavGraph(
                 },
                 onOpenDataManage = {
                     navController.navigate(Route.DataManage.path)
+                },
+                onOpenPetManage = {
+                    navController.navigate(Route.PetManage.path)
+                },
+                onOpenProfile = {
+                    navController.navigate(Route.Profile.path)
+                },
+                onOpenGrowthWall = {
+                    navController.navigate(Route.GrowthWall.path)
+                },
+                onOpenShop = {
+                    navController.navigate(Route.Shop.path)
+                },
+                onOpenThemePicker = {
+                    navController.navigate(Route.ThemePicker.path)
+                },
+                onOpenAchievement = {
+                    navController.navigate(Route.Achievement.path)
+                },
+                onOpenChatConversation = { conversationId ->
+                    navController.navigate(Route.Chat.createRoute(conversationId))
                 }
             )
         }
@@ -133,18 +236,32 @@ fun XiaoBanNavGraph(
                 },
                 onOpenMood = {
                     navController.navigate(Route.MoodCalendar.path)
+                },
+                onOpenShop = {
+                    navController.navigate(Route.Shop.path)
                 }
             )
         }
 
         /** 成长墙 */
         composable(route = Route.GrowthWall.path) {
-            // TODO: GrowthWallScreen(navController = navController)
+            GrowthWallScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                }
+            )
         }
 
         /** 装扮商店 */
         composable(route = Route.Shop.path) {
-            // TODO: ShopScreen(navController = navController)
+            ShopScreen(
+                onBack = { navController.popBackStack() },
+                onAccessoryClick = { accessoryId ->
+                    navController.navigate(Route.AccessoryDetail.createRoute(accessoryId))
+                }
+            )
         }
 
         /** 配饰详情页（带 accessoryId 参数） */
@@ -161,7 +278,7 @@ fun XiaoBanNavGraph(
             val accessoryId = backStackEntry.arguments
                 ?.getString(Route.AccessoryDetail.ARG_ACCESSORY_ID)
                 .orEmpty()
-            // TODO: AccessoryDetailScreen(accessoryId = accessoryId, navController = navController)
+            AccessoryDetailScreen(accessoryId = accessoryId, onBack = { navController.popBackStack() })
         }
 
         // =====================================================================
@@ -176,17 +293,18 @@ fun XiaoBanNavGraph(
                 navDeepLink { uriPattern = "xiaoban://chat_list" }
             )
         ) {
-            ChatScreen(
-                conversationId = "default_conversation",
+            ChatListScreen(
                 onBack = {
-                    navController.navigate(Route.PetHome.path) {
-                        popUpTo(Route.PetHome.path) { inclusive = true }
-                    }
+                    navController.popBackStack()
                 },
-                onOpenSettings = {
-                    navController.navigate(Route.AISettings.path)
+                onConversationClick = { conversationId ->
+                    navController.navigate(Route.Chat.createRoute(conversationId))
                 },
-                showBackButton = true
+                onNewConversation = {
+                    navController.navigate(
+                        Route.Chat.createRoute(java.util.UUID.randomUUID().toString())
+                    )
+                }
             )
         }
 
@@ -235,7 +353,10 @@ fun XiaoBanNavGraph(
             val conversationId = backStackEntry.arguments
                 ?.getString(Route.ChatSettings.ARG_CONVERSATION_ID)
                 .orEmpty()
-            // TODO: ChatSettingsScreen(conversationId = conversationId, navController = navController)
+            ChatSettingsScreen(
+                conversationId = conversationId,
+                onBack = { navController.popBackStack() }
+            )
         }
 
         // =====================================================================
@@ -267,12 +388,14 @@ fun XiaoBanNavGraph(
 
         /** 心情趋势页 */
         composable(route = Route.MoodTrend.path) {
-            // TODO: MoodTrendScreen(navController = navController)
+            MoodTrendScreen(onBack = { navController.popBackStack() })
         }
 
         /** 心情记录页（新建/编辑） */
         composable(route = Route.MoodRecord.path) {
-            // TODO: MoodRecordScreen(navController = navController)
+            MoodRecordScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
 
         // =====================================================================
@@ -281,12 +404,29 @@ fun XiaoBanNavGraph(
 
         /** 个人资料页 */
         composable(route = Route.Profile.path) {
-            // TODO: ProfileScreen(navController = navController)
+            ProfileScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                },
+                onSaved = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                }
+            )
         }
 
         /** 宠物管理页 */
         composable(route = Route.PetManage.path) {
-            // TODO: PetManageScreen(navController = navController)
+            PetManageScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                }
+            )
         }
 
         /** 提醒设置页 */
@@ -318,12 +458,39 @@ fun XiaoBanNavGraph(
 
         /** 记忆管理页 */
         composable(route = Route.MemoryManage.path) {
-            // TODO: MemoryManageScreen(navController = navController)
+            MemoryManageScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
 
         /** 数据管理页 */
         composable(route = Route.DataManage.path) {
             DataManageScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Route.Main.path)
+                    }
+                }
+            )
+        }
+
+        /** 成就殿堂页 */
+        composable(route = Route.Achievement.path) {
+            AchievementScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        /** 主题配色选择页 */
+        composable(route = Route.ThemePicker.path) {
+            val ctx = LocalContext.current
+            var currentThemeId by remember { mutableStateOf(ThemePreferences.load(ctx)) }
+            ThemePickerScreen(
+                selectedId = currentThemeId,
+                onSelect = { id ->
+                    ThemeManager.apply(ctx, id)
+                    currentThemeId = id
+                },
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(Route.Main.path)

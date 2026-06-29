@@ -1,6 +1,14 @@
 package com.xiaoban.app.ui.screens.pet
 
+import com.xiaoban.app.R
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -44,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -51,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.xiaoban.app.ui.components.accessoryDrawableRes
 import com.xiaoban.app.ui.components.petDrawableRes
 
 /**
@@ -64,6 +74,7 @@ import com.xiaoban.app.ui.components.petDrawableRes
 fun PetHomeScreen(
     onOpenChat: () -> Unit = {},
     onOpenMood: () -> Unit = {},
+    onOpenShop: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: PetHomeViewModel = hiltViewModel()
 ) {
@@ -114,7 +125,8 @@ fun PetHomeScreen(
                     PetDisplayScreen(
                         viewModel = viewModel,
                         onOpenChat = onOpenChat,
-                        onOpenMood = onOpenMood
+                        onOpenMood = onOpenMood,
+                        onOpenShop = onOpenShop
                     )
                 }
             }
@@ -343,9 +355,27 @@ private fun viewModel_getSpeciesName(species: String): String = when (species) {
 private fun PetDisplayScreen(
     viewModel: PetHomeViewModel,
     onOpenChat: () -> Unit,
-    onOpenMood: () -> Unit
+    onOpenMood: () -> Unit,
+    onOpenShop: () -> Unit
 ) {
     val pet = viewModel.pet.collectAsState().value ?: return
+    val feedResult by viewModel.feedResult.collectAsState()
+    val idleTransition = rememberInfiniteTransition(label = "petIdle")
+    val idleBob by idleTransition.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "petIdleBob"
+    )
+    val pulseScale by animateFloatAsState(
+        targetValue = if (feedResult != null) 1.08f else 1f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "petPulseScale"
+    )
+    val accessoryRes = accessoryDrawableRes(pet.equippedAccessoryId)
 
     Column(
         modifier = Modifier
@@ -400,11 +430,35 @@ private fun PetDisplayScreen(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(id = petDrawableRes(pet.species)),
+                painter = painterResource(id = petDrawableRes(pet.species, pet.level)),
                 contentDescription = pet.name,
-                modifier = Modifier.size(184.dp),
+                modifier = Modifier
+                    .size(184.dp)
+                    .graphicsLayer {
+                        translationY = idleBob
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                    },
                 contentScale = ContentScale.Fit
             )
+            if (accessoryRes != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp)
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = accessoryRes),
+                        contentDescription = "当前装扮",
+                        modifier = Modifier.size(42.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -453,9 +507,9 @@ private fun PetDisplayScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            StatusBadge("心情", getMoodEmoji(pet.mood), pet.mood)
-            StatusBadge("饱食", "🍖", "${pet.hunger}%")
-            StatusBadge("精力", "⚡", "${pet.energy}%")
+            StatusBadge("心情", getMoodIcon(pet.mood), pet.mood)
+            StatusBadge("饱食", R.drawable.ic_pet_hunger, "${pet.hunger}%")
+            StatusBadge("精力", R.drawable.ic_pet_energy, "${pet.energy}%")
         }
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -488,6 +542,21 @@ private fun PetDisplayScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onOpenShop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(
+                text = "逛装扮小店",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         // 关怀行为按钮区域
@@ -507,19 +576,19 @@ private fun PetDisplayScreen(
         ) {
             CareActionButton(
                 modifier = Modifier.weight(1f),
-                emoji = "💧",
+                iconRes = R.drawable.ic_care_drink,
                 label = "喝水",
                 onClick = { viewModel.feedPet("water") }
             )
             CareActionButton(
                 modifier = Modifier.weight(1f),
-                emoji = "🚶",
+                iconRes = R.drawable.ic_care_walk,
                 label = "散步",
                 onClick = { viewModel.feedPet("walk") }
             )
             CareActionButton(
                 modifier = Modifier.weight(1f),
-                emoji = "👀",
+                iconRes = R.drawable.ic_care_eye,
                 label = "护眼",
                 onClick = { viewModel.feedPet("eye_rest") }
             )
@@ -534,19 +603,19 @@ private fun PetDisplayScreen(
         ) {
             CareActionButton(
                 modifier = Modifier.weight(1f),
-                emoji = "😊",
+                iconRes = R.drawable.ic_care_smile,
                 label = "微笑",
                 onClick = { viewModel.feedPet("smile") }
             )
             CareActionButton(
                 modifier = Modifier.weight(1f),
-                emoji = "🏃",
+                iconRes = R.drawable.ic_care_exercise,
                 label = "运动",
                 onClick = { viewModel.feedPet("exercise") }
             )
             CareActionButton(
                 modifier = Modifier.weight(1f),
-                emoji = "🧘",
+                iconRes = R.drawable.ic_care_breathe,
                 label = "深呼吸",
                 onClick = { viewModel.feedPet("breathe") }
             )
@@ -555,7 +624,7 @@ private fun PetDisplayScreen(
 }
 
 @Composable
-private fun StatusBadge(label: String, emoji: String, value: String) {
+private fun StatusBadge(label: String, iconRes: Int, value: String) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -563,7 +632,12 @@ private fun StatusBadge(label: String, emoji: String, value: String) {
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        Text(emoji, style = MaterialTheme.typography.titleLarge)
+        Image(
+            painter = painterResource(id = iconRes),
+            contentDescription = label,
+            modifier = Modifier.size(32.dp),
+            contentScale = ContentScale.Fit
+        )
         Spacer(modifier = Modifier.height(4.dp))
         Text(label, style = MaterialTheme.typography.labelSmall)
         Text(value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
@@ -573,7 +647,7 @@ private fun StatusBadge(label: String, emoji: String, value: String) {
 @Composable
 private fun CareActionButton(
     modifier: Modifier = Modifier,
-    emoji: String,
+    iconRes: Int,
     label: String,
     onClick: () -> Unit
 ) {
@@ -586,16 +660,21 @@ private fun CareActionButton(
         )
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(emoji, style = MaterialTheme.typography.titleMedium)
+            Image(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                modifier = Modifier.size(28.dp),
+                contentScale = ContentScale.Fit
+            )
             Text(label, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
 
-private fun getMoodEmoji(mood: String): String = when (mood) {
-    "happy" -> "😄"
-    "normal" -> "😌"
-    "sleepy" -> "😴"
-    "sad" -> "😢"
-    else -> "😌"
+private fun getMoodIcon(mood: String): Int = when (mood) {
+    "happy" -> R.drawable.ic_pet_happy
+    "normal" -> R.drawable.ic_pet_normal
+    "sleepy" -> R.drawable.ic_pet_sleepy
+    "sad" -> R.drawable.ic_pet_sad
+    else -> R.drawable.ic_pet_normal
 }

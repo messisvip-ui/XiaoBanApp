@@ -53,7 +53,13 @@ class UserRepositoryImpl @Inject constructor(
      * @param profile 用户档案信息
      */
     override suspend fun saveUserProfile(profile: UserProfileInfo) {
-        userProfileDao.insertOrUpdate(profile.toEntity())
+        val existing = userProfileDao.getUserProfileById(profile.userId)
+        val entity = profile.toEntity()
+        if (existing == null) {
+            userProfileDao.insertOrUpdate(entity)
+        } else {
+            userProfileDao.updateProfile(entity.copy(createdAt = existing.createdAt))
+        }
     }
 
     /**
@@ -78,7 +84,14 @@ class UserRepositoryImpl @Inject constructor(
         schoolType: String?,
         stressSource: String?,
         personalityType: String?,
-        preferredCommunication: String?
+        preferredCommunication: String?,
+        mbtiType: String?,
+        birthday: String?,
+        location: String?,
+        ethnicity: String?,
+        anniversaryDate: String?,
+        anniversaryName: String?,
+        avatarUri: String?
     ) {
         val userId = currentUserId()
         val now = System.currentTimeMillis()
@@ -97,9 +110,16 @@ class UserRepositoryImpl @Inject constructor(
                 stressSource = stressSource ?: existing.stressSource,
                 personalityType = personalityType ?: existing.personalityType,
                 preferredCommunication = preferredCommunication ?: existing.preferredCommunication,
+                mbtiType = mbtiType ?: existing.mbtiType,
+                birthday = birthday ?: existing.birthday,
+                location = location ?: existing.location,
+                ethnicity = ethnicity ?: existing.ethnicity,
+                anniversaryDate = anniversaryDate ?: existing.anniversaryDate,
+                anniversaryName = anniversaryName ?: existing.anniversaryName,
+                avatarUri = avatarUri ?: existing.avatarUri,
                 updatedAt = now
             )
-            userProfileDao.insertOrUpdate(updated)
+            userProfileDao.updateProfile(updated)
         } else {
             // 档案不存在：创建默认档案（仅填充传入的字段）
             val newProfile = UserProfileEntity(
@@ -112,11 +132,35 @@ class UserRepositoryImpl @Inject constructor(
                 stressSource = stressSource,
                 personalityType = personalityType,
                 preferredCommunication = preferredCommunication,
-                avatarUri = null,
+                mbtiType = mbtiType,
+                birthday = birthday,
+                location = location,
+                ethnicity = ethnicity,
+                anniversaryDate = anniversaryDate,
+                anniversaryName = anniversaryName,
+                avatarUri = avatarUri,
                 createdAt = now,
                 updatedAt = now
             )
             userProfileDao.insertOrUpdate(newProfile)
+        }
+    }
+
+    override suspend fun updateMbtiType(mbtiType: String?) {
+        val userId = currentUserId()
+        val now = System.currentTimeMillis()
+        if (userProfileDao.getUserProfileById(userId) == null) {
+            userProfileDao.insertOrUpdate(
+                UserProfileEntity(
+                    userId = userId,
+                    name = "老师",
+                    mbtiType = mbtiType,
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        } else {
+            userProfileDao.updateMbtiType(userId, mbtiType, now)
         }
     }
 
@@ -137,7 +181,13 @@ class UserRepositoryImpl @Inject constructor(
         stressSource = stressSource,
         personalityType = personalityType,
         preferredCommunication = preferredCommunication,
+        mbtiType = mbtiType,
         avatarUri = avatarUri,
+        birthday = birthday,
+        location = location,
+        ethnicity = ethnicity,
+        anniversaryDate = anniversaryDate,
+        anniversaryName = anniversaryName,
         createdAt = createdAt,
         updatedAt = updatedAt
     )
@@ -155,7 +205,13 @@ class UserRepositoryImpl @Inject constructor(
         stressSource = stressSource,
         personalityType = personalityType,
         preferredCommunication = preferredCommunication,
+        mbtiType = mbtiType,
         avatarUri = avatarUri,
+        birthday = birthday,
+        location = location,
+        ethnicity = ethnicity,
+        anniversaryDate = anniversaryDate,
+        anniversaryName = anniversaryName,
         createdAt = createdAt,
         updatedAt = updatedAt
     )

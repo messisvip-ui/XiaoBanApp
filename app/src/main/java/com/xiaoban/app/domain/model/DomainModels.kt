@@ -68,6 +68,24 @@ data class PetInfo(
     val updatedAt: Long
 )
 
+/**
+ * 宠物装扮信息（Domain 模型）
+ *
+ * 展示宠物可佩戴或收藏的装饰物，并根据当前宠物等级/亲密度判断是否可用。
+ */
+data class PetAccessoryInfo(
+    val accessoryId: String,
+    val petSpecies: String,
+    val name: String,
+    val type: String,
+    val iconRes: String,
+    val requiredLevel: Int,
+    val requiredAffinity: Int,
+    val rarity: String,
+    val isUnlocked: Boolean,
+    val isEquipped: Boolean
+)
+
 // ============================================================================
 // 对话相关
 // ============================================================================
@@ -99,7 +117,8 @@ data class ChatMessageInfo(
     val isOfflineDraft: Boolean = false,
     val offlineWriteTime: Long? = null,
     val isFavorite: Boolean = false,
-    val summaryId: String? = null
+    val summaryId: String? = null,
+    val isError: Boolean = false
 )
 
 /**
@@ -201,6 +220,8 @@ data class MoodRecord(
     val moodLabel: String,
     val triggers: List<String> = emptyList(),
     val note: String? = null,
+    val poemText: String? = null,
+    val empathyText: String? = null,
     val createdAt: Long
 )
 
@@ -236,7 +257,13 @@ data class UserProfileInfo(
     val stressSource: String? = null,
     val personalityType: String? = null,
     val preferredCommunication: String? = null,
+    val mbtiType: String? = null,
     val avatarUri: String? = null,
+    val birthday: String? = null,
+    val location: String? = null,
+    val ethnicity: String? = null,
+    val anniversaryDate: String? = null,
+    val anniversaryName: String? = null,
     val createdAt: Long,
     val updatedAt: Long
 )

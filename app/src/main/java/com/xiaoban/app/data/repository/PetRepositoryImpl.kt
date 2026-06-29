@@ -1,15 +1,21 @@
 package com.xiaoban.app.data.repository
 
 import com.xiaoban.app.data.local.dao.CareRecordDao
+import com.xiaoban.app.data.local.dao.PetAccessoryDao
 import com.xiaoban.app.data.local.dao.PetDao
 import com.xiaoban.app.data.local.dao.UserProfileDao
 import com.xiaoban.app.data.local.entity.CareRecordEntity
+import com.xiaoban.app.data.local.entity.PetAccessoryEntity
 import com.xiaoban.app.data.local.entity.PetEntity
 import com.xiaoban.app.data.local.entity.UserProfileEntity
+import com.xiaoban.app.domain.model.PetAccessoryInfo
 import com.xiaoban.app.domain.model.PetInfo
 import com.xiaoban.app.domain.repository.IPetRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -30,7 +36,8 @@ import javax.inject.Singleton
 class PetRepositoryImpl @Inject constructor(
     private val petDao: PetDao,
     private val careRecordDao: CareRecordDao,
-    private val userProfileDao: UserProfileDao
+    private val userProfileDao: UserProfileDao,
+    private val petAccessoryDao: PetAccessoryDao
 ) : IPetRepository {
 
     // ========================================================================
@@ -72,6 +79,91 @@ class PetRepositoryImpl @Inject constructor(
             "breathe" to 3,
             "sleep" to 2,
             "chat" to 8          // 聊天获得最高亲密度
+        )
+
+        /** MVP 默认装扮清单，对应 imagegen 生成的 3D 图标资源。 */
+        private val DEFAULT_ACCESSORIES = listOf(
+            PetAccessoryEntity(
+                accessoryId = "starry_beret",
+                petSpecies = "*",
+                name = "星星贝雷帽",
+                type = "hat",
+                iconRes = "accessory_starry_beret",
+                requiredLevel = 1,
+                requiredAffinity = 0,
+                rarity = "common",
+                isUnlocked = true
+            ),
+            PetAccessoryEntity(
+                accessoryId = "teacher_scarf",
+                petSpecies = "*",
+                name = "教师格纹围巾",
+                type = "scarf",
+                iconRes = "accessory_teacher_scarf",
+                requiredLevel = 3,
+                requiredAffinity = 20,
+                rarity = "common"
+            ),
+            PetAccessoryEntity(
+                accessoryId = "sunflower_pin",
+                petSpecies = "*",
+                name = "向日葵友情章",
+                type = "special",
+                iconRes = "accessory_sunflower_pin",
+                requiredLevel = 6,
+                requiredAffinity = 40,
+                rarity = "rare"
+            ),
+            PetAccessoryEntity(
+                accessoryId = "cloud_glasses",
+                petSpecies = "*",
+                name = "云朵圆眼镜",
+                type = "glasses",
+                iconRes = "accessory_cloud_glasses",
+                requiredLevel = 8,
+                requiredAffinity = 50,
+                rarity = "rare"
+            ),
+            PetAccessoryEntity(
+                accessoryId = "moon_badge",
+                petSpecies = "*",
+                name = "月亮安睡徽章",
+                type = "special",
+                iconRes = "accessory_moon_badge",
+                requiredLevel = 12,
+                requiredAffinity = 80,
+                rarity = "rare"
+            ),
+            PetAccessoryEntity(
+                accessoryId = "leaf_blanket",
+                petSpecies = "*",
+                name = "小叶毯披肩",
+                type = "scarf",
+                iconRes = "accessory_leaf_blanket",
+                requiredLevel = 16,
+                requiredAffinity = 120,
+                rarity = "epic"
+            ),
+            PetAccessoryEntity(
+                accessoryId = "bubble_backpack",
+                petSpecies = "*",
+                name = "泡泡随身包",
+                type = "special",
+                iconRes = "accessory_bubble_backpack",
+                requiredLevel = 20,
+                requiredAffinity = 160,
+                rarity = "epic"
+            ),
+            PetAccessoryEntity(
+                accessoryId = "cozy_lamp",
+                petSpecies = "*",
+                name = "暖光小台灯",
+                type = "background",
+                iconRes = "accessory_cozy_lamp",
+                requiredLevel = 26,
+                requiredAffinity = 220,
+                rarity = "legendary"
+            )
         )
 
         /** 连续打卡天数对应的额外经验加成（阶梯式） */
@@ -376,9 +468,79 @@ class PetRepositoryImpl @Inject constructor(
         petDao.deletePet(entity.petId)
     }
 
+    override fun getAccessoriesForCurrentPet(): Flow<List<PetAccessoryInfo>> = flow {
+        ensureDefaultAccessoriesSeeded()
+        emitAll(
+            combine(
+                petDao.getPetByUserId(currentUserId()),
+                petAccessoryDao.observeAllAccessories()
+            ) { pet, accessories ->
+                if (pet == null) {
+                    emptyList()
+                } else {
+                    accessories
+                        .filter { it.petSpecies == "*" || it.petSpecies == pet.species }
+                        .sortedWith(
+                            compareBy<PetAccessoryEntity> { it.requiredLevel }
+                                .thenBy { it.requiredAffinity }
+                        )
+                        .map { it.toDomain(pet) }
+                }
+            }
+        )
+    }
+
+    override suspend fun getAccessoryById(accessoryId: String): PetAccessoryInfo? {
+        ensureDefaultAccessoriesSeeded()
+        val pet = petDao.getPetByUserId(currentUserId()).first() ?: return null
+        val accessory = petAccessoryDao.getAccessoryById(accessoryId) ?: return null
+        if (accessory.petSpecies != "*" && accessory.petSpecies != pet.species) {
+            return null
+        }
+        return accessory.toDomain(pet)
+    }
+
+    override suspend fun equipAccessory(accessoryId: String?) {
+        val pet = petDao.getPetByUserId(currentUserId()).first()
+            ?: throw IllegalStateException("尚未领养宠物，无法装备装扮")
+
+        if (accessoryId == null) {
+            petAccessoryDao.getEquippedAccessories(pet.species).forEach { accessory ->
+                petAccessoryDao.equipAccessory(accessory.accessoryId, false)
+            }
+            petDao.updateEquippedAccessory(pet.petId, null)
+            return
+        }
+
+        ensureDefaultAccessoriesSeeded()
+        val accessory = petAccessoryDao.getAccessoryById(accessoryId)
+            ?: throw IllegalArgumentException("装扮不存在")
+
+        if (accessory.petSpecies != "*" && accessory.petSpecies != pet.species) {
+            throw IllegalStateException("这件装扮不适合当前小伙伴")
+        }
+
+        val domain = accessory.toDomain(pet)
+        if (!domain.isUnlocked) {
+            throw IllegalStateException("还没有达到这件装扮的解锁条件")
+        }
+
+        petAccessoryDao.getEquippedAccessories(pet.species).forEach { equipped ->
+            petAccessoryDao.equipAccessory(equipped.accessoryId, false)
+        }
+        petAccessoryDao.equipAccessory(accessory.accessoryId, true)
+        petDao.updateEquippedAccessory(pet.petId, accessory.accessoryId)
+    }
+
     // ========================================================================
     // 连续打卡天数计算（替代 Room 不支持的递归 CTE）
     // ========================================================================
+
+    private suspend fun ensureDefaultAccessoriesSeeded() {
+        if (petAccessoryDao.getAllAccessories().isEmpty()) {
+            petAccessoryDao.insertAccessories(DEFAULT_ACCESSORIES)
+        }
+    }
 
     /**
      * 计算某类型关怀行为的连续打卡天数
@@ -445,6 +607,19 @@ class PetRepositoryImpl @Inject constructor(
         lastInteractionAt = lastInteractionAt,
         createdAt = createdAt,
         updatedAt = updatedAt
+    )
+
+    private fun PetAccessoryEntity.toDomain(pet: PetEntity): PetAccessoryInfo = PetAccessoryInfo(
+        accessoryId = accessoryId,
+        petSpecies = petSpecies,
+        name = name,
+        type = type,
+        iconRes = iconRes,
+        requiredLevel = requiredLevel,
+        requiredAffinity = requiredAffinity,
+        rarity = rarity,
+        isUnlocked = isUnlocked || (pet.level >= requiredLevel && pet.affinity >= requiredAffinity),
+        isEquipped = isEquipped || pet.equippedAccessoryId == accessoryId
     )
 
     /**

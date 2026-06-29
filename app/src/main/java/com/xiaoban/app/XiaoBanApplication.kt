@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.xiaoban.app.worker.DailyGreetingWorker
 import com.xiaoban.app.worker.PetReminderScheduler
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -29,6 +30,7 @@ class XiaoBanApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
+        DailyGreetingWorker.schedule(this)
         reminderScheduler.applyReminderSetting()
     }
 
@@ -67,13 +69,24 @@ class XiaoBanApplication : Application(), Configuration.Provider {
             description = "离线消息同步完成等通知"
         }
 
+        val greetingChannel = NotificationChannel(
+            CHANNEL_GREETING,
+            "小伴问候",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "生日、纪念日等特殊日子的主动问候"
+            enableVibration(true)
+        }
+
         manager.createNotificationChannel(reminderChannel)
         manager.createNotificationChannel(chatChannel)
+        manager.createNotificationChannel(greetingChannel)
     }
 
     companion object {
         const val CHANNEL_PET_REMINDER = "pet_reminder_alarm"
         const val CHANNEL_CHAT_SYNC = "chat_sync"
+        const val CHANNEL_GREETING = "xiaoban_greeting"
 
         /** 旧版 WorkManager 提醒间隔，仅用于兼容取消历史任务 */
         const val REPEAT_INTERVAL_MINUTES = 50L

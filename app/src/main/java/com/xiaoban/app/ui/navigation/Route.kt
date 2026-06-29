@@ -25,6 +25,9 @@ sealed class Route(val path: String) {
     /** 首次使用引导页，介绍 App 功能并引导用户完成初始设置 */
     data object Onboarding : Route("onboarding")
 
+    /** MBTI人格测试页，通过12题测试推荐宠物和对话风格 */
+    data object MbtiTest : Route("mbti_test")
+
     /** 主界面容器（包含底部导航栏和四个 Tab） */
     data object Main : Route("main")
 
@@ -127,4 +130,9 @@ sealed class Route(val path: String) {
 
     /** 数据管理页，导出数据、清除缓存、备份与恢复 */
     data object DataManage : Route("data_manage")
+
+    /** 成就殿堂页，展示已解锁和未解锁的全部成就 */
+    data object Achievement : Route("achievement")
+
+    data object ThemePicker : Route("theme_picker")
 }

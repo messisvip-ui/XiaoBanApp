@@ -1,5 +1,6 @@
 package com.xiaoban.app.domain.repository
 
+import com.xiaoban.app.domain.model.PetAccessoryInfo
 import com.xiaoban.app.domain.model.PetInfo
 import kotlinx.coroutines.flow.Flow
 
@@ -105,4 +106,19 @@ interface IPetRepository {
      * 此操作不可撤销，应在 UI 上给予二次确认。
      */
     suspend fun abandonPet()
+
+    /**
+     * 获取当前宠物可用的装扮列表。
+     */
+    fun getAccessoriesForCurrentPet(): Flow<List<PetAccessoryInfo>>
+
+    /**
+     * 根据 ID 获取一个装扮。
+     */
+    suspend fun getAccessoryById(accessoryId: String): PetAccessoryInfo?
+
+    /**
+     * 装备指定装扮；传 null 时卸下当前装扮。
+     */
+    suspend fun equipAccessory(accessoryId: String?)
 }

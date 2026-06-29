@@ -98,4 +98,9 @@ interface IChatRepository {
      * @param conversationId 对话分组 ID
      */
     suspend fun deleteConversation(conversationId: String)
+
+    /**
+     * 删除单条消息
+     */
+    suspend fun deleteMessage(messageId: String)
 }

@@ -54,7 +54,7 @@ class PetHomeViewModel @Inject constructor(
     val pet: StateFlow<PetInfo?> = petRepository.getPet()
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.Eagerly,
             initialValue = null
         )
 

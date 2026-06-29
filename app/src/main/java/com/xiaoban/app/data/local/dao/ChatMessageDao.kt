@@ -87,8 +87,29 @@ interface ChatMessageDao {
     suspend fun getUnsummarizedMessageCount(conversationId: String): Int
 
     /**
+     * 获取会话列表（每个conversationId取最新一条消息预览）
+     */
+    @Query("""
+        SELECT conversation_id, 
+               MAX(timestamp) as last_time, 
+               (SELECT content FROM chat_message WHERE conversation_id = c.conversation_id AND role = 'user' ORDER BY timestamp ASC LIMIT 1) as first_user_msg,
+               COUNT(*) as msg_count
+        FROM chat_message c
+        GROUP BY conversation_id
+        ORDER BY last_time DESC
+    """)
+    suspend fun getConversationSummaries(): List<ConversationSummary>
+
+    /**
      * 删除单条消息
      */
     @Query("DELETE FROM chat_message WHERE message_id = :messageId")
     suspend fun deleteMessage(messageId: String)
 }
+
+data class ConversationSummary(
+    val conversation_id: String,
+    val last_time: Long,
+    val first_user_msg: String?,
+    val msg_count: Int
+)

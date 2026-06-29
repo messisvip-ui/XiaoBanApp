@@ -45,7 +45,7 @@ import com.xiaoban.app.data.local.entity.UserProfileEntity
  * 迁移策略：开发阶段使用 fallbackToDestructiveMigration()，
  * 正式发布前需要添加正式的 Migration 对象。
  *
- * @version 1 初始版本
+ * @version 5 成就系统 + 心情趋势图
  */
 @Database(
     entities = [
@@ -60,7 +60,7 @@ import com.xiaoban.app.data.local.entity.UserProfileEntity
         PetAccessoryEntity::class,
         OfflinePresetEntity::class
     ],
-    version = 1,
+    version = 5,
     exportSchema = false  // TODO: 添加 Room Gradle 插件后改回 true，配置 room.schemaLocation
 )
 @TypeConverters(DateConverters::class, ListConverters::class)

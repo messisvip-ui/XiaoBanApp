@@ -54,6 +54,12 @@ interface UserProfileDao {
     suspend fun updatePreferredCommunication(userId: String, preferredCommunication: String?, updatedAt: Long)
 
     /**
+     * 更新用户MBTI人格类型
+     */
+    @Query("UPDATE user_profile SET mbti_type = :mbtiType, updated_at = :updatedAt WHERE user_id = :userId")
+    suspend fun updateMbtiType(userId: String, mbtiType: String?, updatedAt: Long)
+
+    /**
      * 删除用户档案（一般不使用，仅在注销账号时调用）
      */
     @Query("DELETE FROM user_profile WHERE user_id = :userId")

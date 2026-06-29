@@ -57,5 +57,9 @@ data class ChatMessageEntity(
 
     /** 关联的对话摘要 ID（消息被压缩后指向对应摘要） */
     @ColumnInfo(name = "summary_id")
-    val summaryId: String? = null
+    val summaryId: String? = null,
+
+    /** 是否为错误回退消息（AI 请求失败时自动生成的提示） */
+    @ColumnInfo(name = "is_error", defaultValue = "0")
+    val isError: Boolean = false
 )

@@ -55,6 +55,18 @@ interface IUserRepository {
         schoolType: String? = null,
         stressSource: String? = null,
         personalityType: String? = null,
-        preferredCommunication: String? = null
+        preferredCommunication: String? = null,
+        mbtiType: String? = null,
+        birthday: String? = null,
+        location: String? = null,
+        ethnicity: String? = null,
+        anniversaryDate: String? = null,
+        anniversaryName: String? = null,
+        avatarUri: String? = null
     )
+
+    /**
+     * 更新用户MBTI人格类型
+     */
+    suspend fun updateMbtiType(mbtiType: String?)
 }
